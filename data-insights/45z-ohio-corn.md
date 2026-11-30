@@ -7,7 +7,7 @@ description: "What low-carbon corn practices are worth to Ohio ethanol plants un
 eyebrow: "Interactive map"
 topic: "Agriculture"
 subtitle: "What low-carbon corn practices are worth to Ohio ethanol plants under the federal 45Z credit, county by county, and where plants may compete for documented bushels."
-updated: "November 16, 2026"
+updated: "November 27, 2026"
 authors:
   - name: "Gabriel E. Lade"
     url: "https://gabe-lade.github.io/"
@@ -56,7 +56,25 @@ blocks:
     id: "ask-your-buyer"
     text: "3 &middot; Ask your buyer"
   - type: para
-    text: "Call the grain desk at the plants near you, or your elevator, and ask: <em>\"Are you paying anything extra for 45Z-documented corn? Which practices, what records, and who pays for verification?\"</em> Get any offer in writing before changing practices. For lenders: count it only as contract income once a buyer has offered it in writing, and only through 2029."
+    text: "Call the grain desk at the plants near you, or your elevator, and ask: <em>\"Are you paying anything extra for 45Z-documented corn? Which practices, what records, and who pays for verification?\"</em> Get any offer in writing before changing practices, and read its conditions: some programs pay only if the plant reaches its next step, and some pay a year or more after delivery. For lenders: count it only as contract income under a signed contract, net of its conditions and costs, and only through 2029."
+  - type: map
+    id: "breakeven"
+    heading: "3a &middot; Will a premium cover the paperwork?"
+    desc: "Before you call, know the smallest premium that covers your paperwork. The fixed part of documenting (records, attestation, audit risk) costs about the same whether you farm 200 acres or 2,000, so it takes a bigger share of a small farm's premium. Pick your county, the practice you already use, and your acres to see your corn's credit value to a plant, what the records would cost you per bushel, and the break-even premium. Then slide in an offer to see your net after paperwork (not hauling, basis or payment delays). Open <em>Use your own numbers</em> to enter your field's score from the OCW calculator or your own costs. It covers practices you already use; switching to no-till or planting cover crops costs more."
+    file: "Break-even card"
+    embed: "/assets/data-insights/45z-ohio-corn/breakeven_card.html"
+    frame_id: "zb-frame"
+    autoresize: true
+    title: "Calculator comparing the 45Z value of a farm's documented corn with the cost of documenting it, and the net from a premium offer"
+  - type: map
+    id: "offers"
+    heading: "3b &middot; What published programs look like"
+    desc: "No Ohio ethanol plant has published premium terms yet. These programs at plants in other states show what programs can look like: most pay by your field's score in bands, one only if the plant reaches its next step, and some help pay for the paperwork. Each links to the company's own page or document."
+    file: "Published programs"
+    embed: "/assets/data-insights/45z-ohio-corn/offers_table.html"
+    frame_id: "zo-frame"
+    autoresize: true
+    title: "Table of published 45Z grower premium programs at ethanol plants outside Ohio, with links to each company's terms"
   - type: heading
     id: "plants"
     text: "4 &middot; Plant by plant: who earns the credit, and what a step takes"
@@ -126,7 +144,7 @@ blocks:
   - type: labelledBullets
     items:
       - label: "Is any plant paying a premium yet?"
-        text: "We haven't found published offers from Ohio plants as of November 2026. Programs may be offered privately or through elevators, so ask your buyer. Plants elsewhere show what these programs look like. <a href=\"https://marquisinc.com/45z/\">Marquis</a> (Hennepin, Illinois) paid <a href=\"https://marquisinc.com/2026/10/29/over-10-million-to-area-farmers-marquis-delivers-first-45z-payments/\">more than $10 million to 350 farmers</a> in November 2026, on a table that pays up to 55&cent; a bushel. Green Plains' <a href=\"https://gpreinc.com/wp-content/uploads/2026/10/Farm-Forward-One-Pager-1.pdf\">Farm Forward</a> (Nebraska) pays 5 to 25&cent; a bushel in five bands by field score. <a href=\"https://absenergy.org/grain/wp-content/uploads/2026/09/45Z-2027-Corn-Crop-Program.pdf\">Absolute Energy</a> (Iowa) pays 5 to 50&cent; for its 2027 crop, but only if the plant reaches its next credit step, and helps pay for growers' nutrient budgets. For corn scoring like a typical documented Ohio no-till field, these schedules pay roughly 15 to 25&cent; a bushel, about a quarter to two-fifths of its value to the plant."
+        text: "We haven't found published offers from Ohio plants as of November 2026. Programs may be offered privately or through elevators, so ask your buyer. Plants elsewhere show what these programs look like. <a href=\"https://marquisinc.com/45z/\">Marquis</a> (Hennepin, Illinois) <a href=\"https://marquisinc.com/2026/10/29/over-10-million-to-area-farmers-marquis-delivers-first-45z-payments/\">announced more than $10 million for 350 farmers</a>, to be paid November 2, 2026, on a table that pays 3 to 55&cent; a bushel. Green Plains' <a href=\"https://gpreinc.com/wp-content/uploads/2026/10/Farm-Forward-One-Pager-1.pdf\">Farm Forward</a> (Nebraska) pays 5 to 25&cent; a bushel in five bands by field score. <a href=\"https://absenergy.org/grain/wp-content/uploads/2026/09/45Z-2027-Corn-Crop-Program.pdf\">Absolute Energy</a> (Iowa) pays 5 to 50&cent; for its 2027 crop, but only if the plant reaches its next credit step, and helps pay for growers' nutrient budgets. For corn scoring like a typical documented Ohio no-till field (about 3,800 g CO2e a bushel), these schedules pay roughly 15 to 25&cent; a bushel, about a quarter to two-fifths of its value to the plant. Section 3b lists these programs side by side."
       - label: "Which crop year counts, and how long does this last?"
         text: "The credit applies to fuel sold through December 31, 2029, and the dollar amount is adjusted for inflation each year. Corn harvested this fall mostly becomes fuel sold next year. The nutrient-budget rule is relaxed only for corn in fuel produced in 2025 and 2026; after that, the budget has to be written before you apply any fertilizer or manure, including this fall's P, K, and manure."
       - label: "I sell to an elevator, not a plant. Does my corn count?"
@@ -168,6 +186,8 @@ sources:
   - "Carbon scores: USDA Feedstock Carbon Intensity Calculator (FD-CIC v1.2, September 2026), for each county's soil and climate region (USDA MLRA), with 2022 Census of Agriculture county corn yields and no manure or nitrification inhibitor. Nitrogen scenarios: 150, 180 (default), and 210 lb per acre, or 0.8 and 0.95 lb per bushel of county yield."
   - "Value: the difference from the default score the plant's model (DOE 45ZCF-GREET) gives undocumented corn, 6,040.6 g CO2e per bushel (the OCW calculator's \"% below default\" uses USDA's slightly lower national average, 6,019.5) at the 2026 credit of $1.09 per gallon (IRS Notice 2026-41), assuming the reduction passes fully into the fuel's score as in DOE's 45ZCF-GREET model (September 2026 manual). Field scores at or above the default are shown as no value, since a plant would not use them."
   - "Documentation and practice rules: USDA, Technical Guidelines for the Production of Regenerative Agricultural Biofuel Feedstocks, 7 CFR Part 2100 (91 FR 39334, June 29, 2026); IRS Notice 2026-53."
+  - "Break-even card (3a): value per bushel as above, or from the grower's own Absolute CI from the OCW calculator, (6,040.6 &minus; score) g &divide; 1,000 &times; $0.286 per kg. Documentation cost = a fixed cost per farm a year &divide; documented bushels delivered + a cost per bushel. USDA's final rule estimates $340&ndash;410 a farm a year for records, carbon-score quantification and attestation and $540 if the farm is audited (91 FR 39334, Table 2). Our assumed scenarios, in 2024 dollars: low $350 + 0.5&cent;, middle $500 + 2&cent; (adds expected audit cost and learning time), high $2,500 + 5&cent; (a first year in which the farm buys a nutrient plan, about $2,400 at Ohio NRCS's 2024 EQIP payment rate for nutrient-management design, and hires help; later years cost less). The per-bushel part covers extra soil tests (OSU Ohio Farm Custom Rates 2024) and any platform or aggregator fee, and applies to every documented bushel whether or not it goes to the plant. Switching costs for new practices, hauling and basis are not included."
+  - "Published programs (3b): each program's terms as read at the company's or co-op's own page or document on the date shown; we list no third-party summaries, and leave out programs whose terms we could not read at the source."
   - "Will plants compete? (4d) asks two questions. First, would plants within 50 miles fall short of a full 5-point step from nearby documented corn? This assumes half of the qualifying corn is documented and delivered to an ethanol plant (up to what each plant buys), corn is no-tilled at half the all-cropland rate in the 2022 Census, and 0.95 lb of nitrogen per bushel. Second, does more than one company buy there? Plants owned by the same company count as one buyer. Plants' own carbon scores aren't public, so the test uses a full 5-point step; at a half-step gap far fewer counties qualify. Other buyers (feed, export) are not modeled. An illustration, not a forecast."
   - "Plants: EPA Facility Registry Service locations; nameplate capacity from <a href=\"https://www.eia.gov/petroleum/ethanolcapacity/\">EIA, U.S. Fuel Ethanol Plant Production Capacity</a> (as of January 1, 2025). Indiana and Michigan plants within 100 miles of Ohio count as competing buyers; the three Indiana plants whose 50-mile circles take at least a tenth of their corn from Ohio (Union City, Portland, Bluffton) appear in section 4 alongside the Ohio plants. Corn intake at 2.9 gallons per bushel; one step = $1.09 &times; 0.1 per gallon &times; capacity."
   - "Steps (4a): 26 U.S.C. &sect;45Z(b) rounds the emissions factor (50 &minus; score) &divide; 50 to the nearest 0.1, so the credit moves in 5-point steps of the score. A documented bushel's cut moves the plant's score by that cut &divide; (2.9 gallons per bushel &times; 0.07633 million BTU per gallon); the cut per bushel is the average for documented no-till corn in each plant's area at 0.95 lb of nitrogen per bushel. Starting scores in the chart are what-ifs."

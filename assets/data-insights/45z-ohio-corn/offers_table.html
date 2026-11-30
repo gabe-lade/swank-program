@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Published 45Z premium programs at plants outside Ohio</title>
+
+<!-- Embed for the Swank site page data-insights/45z-ohio-corn.md (block "offers-table").
+     A plain table of grower programs read at each company's own source. Data:
+     ./data/45z_offers_data.js (code/11_offers_web_data.R, from data/plant_offers.csv rows with
+     web = yes). Primary sources only: no aggregators or trade-press summaries. On phones the
+     table becomes one card per program. Same-origin only: sizes its own iframe. -->
+
+<script src="data/45z_offers_data.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Public Sans', system-ui, -apple-system, sans-serif; color: #1A1A19; background: #fff; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.5; }
+  #wrap { max-width: 900px; margin: 0 auto; padding: 20px 24px 18px; }
+  .note { font-size: 12.5px; line-height: 1.5; color: #6C6A64; margin: 12px 0 0; }
+  a { color: #BB0000; }
+  a:focus-visible { outline: 2px solid #BB0000; outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #75726B; border-bottom: 1px solid #D8D3CA; padding: 0 10px 6px 0; }
+  td { vertical-align: top; border-bottom: 1px solid #EFECE6; padding: 10px 10px 10px 0; color: #33302B; }
+  td.who { width: 22%; }
+  td.who b { display: block; color: #1A1A19; font-size: 13.5px; }
+  td.who .prog { display: block; font-size: 12px; color: #56534D; }
+  td.who .where { display: block; font-size: 12px; color: #6C6A64; margin-top: 2px; }
+  td.pays { width: 30%; }
+  td.src { width: 16%; font-size: 12px; }
+  td.src a { display: block; margin-bottom: 3px; }
+  .tag { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: #8A5A00; background: #FBF1DA; border-radius: 4px; padding: 1px 5px; margin: 0 0 4px; }
+  .checked { display: block; color: #75726B; font-size: 11.5px; }
+
+  @media (max-width: 700px) {
+    #wrap { padding: 16px 14px 14px; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    table, tbody, tr, td { display: block; width: auto !important; }
+    tr { border: 1px solid #E6E1D8; border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }
+    td { border: 0; padding: 0 0 6px; }
+    td[data-h]::before { content: attr(data-h); display: block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #75726B; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <table>
+    <thead><tr><th scope="col">Company and plant</th><th scope="col">What it pays</th><th scope="col">What it takes</th><th scope="col">Source</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note" id="cap"></p>
+</div>
+<noscript><p style="padding:16px">The table needs JavaScript.</p></noscript>
+
+<script>
+(function () {
+  const D = window.OFFERS_45Z;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const fmtDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : ""; };
+
+  function fitFrame() {
+    try { if (window.frameElement) window.frameElement.style.height = (Math.ceil($("wrap").getBoundingClientRect().height) + 2) + "px"; } catch (e) {}
+  }
+
+  // Programs with a published $/bu schedule first, then the rest; soybeans last
+  const ORDER = ["Marquis", "Green Plains", "Absolute Energy", "Alto Ingredients"];
+  const rank = (o) => (/soybean/i.test(o.program || "") ? 99 : (ORDER.indexOf(o.company) + 1 || 50));
+  const offers = D.offers.slice().sort((a, b) => rank(a) - rank(b));
+
+  $("rows").innerHTML = offers.map((o) => {
+    const when = fmtDate(o.checked);
+    const tag = /soybean/i.test(o.program || "") ? `<span class="tag">Soybeans</span>` : !o.schedule_read ? `<span class="tag">Schedule not read</span>` : "";
+    return `<tr>
+      <td class="who" data-h="Company and plant"><b>${esc(o.company)}</b>${o.program ? `<span class="prog">${esc(o.program)}</span>` : ""}<span class="where">${esc(o.where)}</span></td>
+      <td class="pays" data-h="What it pays">${tag}${tag ? "<br>" : ""}${esc(o.pays)}</td>
+      <td class="needs" data-h="What it takes">${esc(o.needs)}</td>
+      <td class="src" data-h="Source"><a href="${esc(o.source_url)}" target="_blank" rel="noopener">${esc(o.source_type.replace(/^./, (c) => c.toUpperCase()))}</a>${o.extra_url ? `<a href="${esc(o.extra_url)}" target="_blank" rel="noopener">${esc(o.extra_label || "More")}</a>` : ""}${when ? `<span class="checked">As of ${when}</span>` : ""}</td>
+    </tr>`;
+  }).join("");
+
+  $("cap").textContent = "Terms as each company or co-op published them, read at its own page or document on the date shown. In our searches we had not found published terms from any Ohio ethanol plant as of " +
+    (fmtDate(D.ohio_search_date) || "our last search") + ". These programs are tied to their own plants and delivery points, so ask the buyer whether corn from Ohio could qualify. They show what Ohio programs may look like. Terms change; check the source before relying on any of them.";
+
+  window.addEventListener("load", fitFrame);
+  window.addEventListener("resize", fitFrame);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFrame);
+  if (window.ResizeObserver) new ResizeObserver(fitFrame).observe($("wrap"));
+  fitFrame();
+})();
+</script>
+</body>
+</html>
