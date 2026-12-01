@@ -31,6 +31,10 @@ defaults:
       path: "assets/data-insights/45z-ohio-corn"
     values:
       sitemap: false
+  - scope:
+      path: "assets/data-insights/farmland-taxes"
+    values:
+      sitemap: false
 
 exclude:
   - Gemfile

@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Farmland taxes in Ohio</title>
+
+<!-- Farmland taxes in Ohio (the CAUV explainer), Phase 2 of 09_quality_reports/plans/2026-11-23_cauv-explainer.md.
+     Copy: 06_writing/tools/cauv-explainer/page_copy_DRAFT.md. Every number on the page comes from the data bundles
+     (data/cauv_*.js, built by 02_code/7e-tool-cauv-export.R; step 4's provision history from
+     02_code/1v2-ter-ag-provisions-by-edition.R) through the engine (js/cauv_engine.js); this file holds
+     layout, copy and control geometry only. Same step flow and house style as ohio_tax_model.html (five steps,
+     ?view=full for one page, st= in the address, postMessage "farmtax-step" / "farmtax-height" when framed).
+     The taxing-district map loads data/authority_layers.js and data/taxing_districts.js only when a reader asks for it.
+     Opens from file:// because the data load as <script> bundles. Tests: 06_writing/tools/cauv-explainer/tests/.
+     UX round 2026-11-27 (plan section "UX round (2026-11-27)"): quick soil rating is the default path; funding statement
+     once (overview footer, one-page view, How we calculate this); toggles are radio groups; neutral blue for farm series. -->
+
+<script src="data/cauv_counties.js?v=2026-11-30b"></script>
+<script src="data/cauv_soils.js?v=2026-11-30b"></script>
+<script src="data/cauv_formula.js?v=2026-11-30b"></script>
+<script src="data/cauv_district_rates.js?v=2026-11-30b"></script>
+<script src="data/cauv_tax_provisions.js?v=2026-11-30b"></script>
+<script src="data/oh_taxmodel_counties.js?v=2026-11-30b"></script>
+<script src="js/cauv_engine.js?v=2026-11-30b"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sw-accent: #BB0000; --sw-accent-dark: #9a0000;
+    --sw-ink: #1A1A19; --sw-ink-strong: #33302B; --sw-ink-lead: #46443F; --sw-ink-2: #56534D; --sw-ink-3: #6C6A64;
+    --sw-mute-deco: #9A968D;
+    --sw-bg: #FBFAF8; --sw-white: #fff; --sw-panel: #F7F4EE; --sw-panel-2: #F4F1EB;
+    --sw-hero-a: #F3EFE8; --sw-hero-b: #FBFAF8;
+    --sw-card-line: #E5E2DC; --sw-ctl-line: #D8D3CA; --sw-row-line: #F2EFE9; --sw-divider: #E8E4DD; --sw-ctl-strong: #8A8780;
+    --f-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-head: 'Source Serif 4', Georgia, serif;
+    --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    --t-body: 15.5px; --t-lh: 1.6; --t-small: 14px; --t-btn: 12.5px;
+    --t-h1: 44px; --t-h1-lh: 1.05; --t-h2: 24px; --t-h2-lh: 1.3; --t-h3: 16px; --t-lead: 18.5px; --t-cap: 12px;
+  }
+  body.standalone { --t-body: 17px; --t-lh: 1.62; --t-small: 13px; color: var(--sw-ink-strong); }
+  body.embedded { --t-body: 12.5px; --t-lh: 1.55; --t-small: 12.5px; --t-h2: 18px; --t-h3: 16.5px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: var(--f-body); color: var(--sw-ink); background: var(--sw-white); -webkit-font-smoothing: antialiased; }
+  #wrap { max-width: 900px; margin: 0 auto; padding: 22px 24px 20px; }
+  body.standalone #wrap { padding-top: 0; }
+  h1, h2, h3, h4 { font-family: var(--f-head); font-weight: 600; color: var(--sw-ink); }
+  h1 { font-size: var(--t-h1); line-height: var(--t-h1-lh); letter-spacing: -0.02em; margin: 0 0 10px; }
+  h2 { font-size: var(--t-h2); line-height: var(--t-h2-lh); letter-spacing: -0.015em; margin: 34px 0 8px; }
+  h3 { font-size: var(--t-h3); letter-spacing: -0.015em; margin: 22px 0 6px; }
+  p, li { font-size: var(--t-body); line-height: var(--t-lh); }
+  p { margin: 0 0 12px; }
+  ul { padding-left: 22px; margin: 0 0 12px; }
+  a { color: var(--sw-ink-2); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--sw-mute-deco); text-underline-offset: 2px; }
+  a:hover { color: var(--sw-ink); }
+  :focus-visible { outline: 3px solid var(--sw-ink); outline-offset: 2px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .kicker { font-family: var(--f-mono); font-size: var(--t-cap); font-weight: 500; letter-spacing: 1.15px; text-transform: uppercase; color: var(--sw-ink-3); margin: 0 0 8px; line-height: 1.5; }
+  .lead { font-size: var(--t-lead); line-height: 1.5; color: var(--sw-ink-lead); max-width: 62ch; }
+  .sub, .field-note { color: var(--sw-ink-2); }
+  .field-note { font-size: var(--t-small); line-height: 1.45; margin: 6px 0 0; }
+  .field-note.err { color: #8A1C1C; font-weight: 600; }
+  .field-note.err::before { content: "\26A0\00a0"; }
+  .hero { background: linear-gradient(180deg, var(--sw-hero-a), var(--sw-hero-b)); border-bottom: 1px solid #EAE6DE; padding: 28px 24px 24px; margin: 0 -24px 22px; }
+  body.embedded .hero { display: none; }
+  .srh1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  body.standalone .srh1 { display: none; }
+  body.embedded .sitefoot { display: none; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 12px; top: 8px; background: #fff; padding: 8px 12px; z-index: 30; }
+  .banner { background: var(--sw-panel); border: 1px solid var(--sw-card-line); border-left: 4px solid var(--sw-ink-2); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; font-size: var(--t-small); }
+  .steplabel { font-family: var(--f-mono); font-size: var(--t-cap); letter-spacing: 1px; text-transform: uppercase; color: var(--sw-ink-3); margin: 30px 0 0; }
+  body.stepmode .steplabel { display: none; }
+  .note { font-size: var(--t-small); color: var(--sw-ink-2); line-height: 1.5; }
+  .boxed { border: 1px solid var(--sw-card-line); border-radius: 11px; background: var(--sw-white); padding: 12px 16px; margin: 0 0 14px; }
+  /* tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+  .tile { background: var(--sw-white); border: 1px solid var(--sw-card-line); border-radius: 11px; padding: 18px; min-width: 0; }
+  .tile .big { font-family: var(--f-head); font-weight: 600; font-size: 30px; line-height: 1.05; letter-spacing: -0.02em; color: var(--sw-ink); }
+  .tile .lab { font-size: 12.5px; line-height: 1.4; color: var(--sw-ink-3); margin: 8px 0 0; }
+  /* controls */
+  /* Control borders use --sw-ctl-strong (at least 3:1 on white). Accent red is for primary buttons only; a chosen
+     option (role="radio") is dark ink with a check mark and a heavier edge, so it does not rely on color alone. */
+  .btn { font: inherit; font-size: var(--t-btn); font-weight: 600; padding: 10px 14px; min-height: 44px; border-radius: 6px; border: 1px solid var(--sw-ctl-strong); background: var(--sw-white); color: var(--sw-ink-2); cursor: pointer; }
+  .btn:hover { background: var(--sw-panel-2); }
+  .btn[role=radio][aria-checked=true] { background: var(--sw-ink-strong); border-color: var(--sw-ink); box-shadow: inset 0 0 0 1px var(--sw-ink); color: #fff; }
+  .btn[role=radio][aria-checked=true]::before { content: "\2713\00a0"; }
+  .linkbtn { font: inherit; font-weight: 700; color: var(--sw-ink-2); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--sw-mute-deco); text-underline-offset: 2px; cursor: pointer; }
+  .linkbtn:hover { color: var(--sw-ink); }
+  .btn.primary { background: var(--sw-accent); border-color: var(--sw-accent); color: #fff; }
+  .btn.primary:hover { background: var(--sw-accent-dark); }
+  .btn.small { min-height: 36px; padding: 6px 10px; }
+  .btn.small[id^="s-remove-"] { min-height: 44px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; align-items: center; }
+  .seglab { font-size: var(--t-small); font-weight: 600; color: var(--sw-ink-2); margin-right: 4px; }
+  fieldset { border: 1px solid var(--sw-card-line); border-radius: 11px; background: var(--sw-white); padding: 12px 16px 14px; margin: 0 0 14px; min-width: 0; }
+  legend { font-weight: 600; font-size: 14.5px; padding: 0 6px; }
+  label.lbl { display: block; font-size: 13px; font-weight: 600; color: var(--sw-ink-2); margin: 0 0 4px; }
+  select, input[type=text], input[type=number], input[type=search] { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--sw-ctl-strong); border-radius: 7px; background: #fff; color: var(--sw-ink); max-width: 100%; }
+  input[type=number] { width: 7.5em; }
+  input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--sw-ink-2); }
+  .acregrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 16px; }
+  .soilrow { border-top: 1px solid var(--sw-row-line); padding: 10px 0 8px; display: grid; grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(90px, 1fr)) 110px auto; gap: 8px; align-items: end; }
+  .soilrow:first-child { border-top: 0; }
+  /* soil map symbols box (detailed estimate) */
+  #sym-text { font: inherit; font-size: 16px; width: 100%; min-height: 8em; padding: 8px 10px; border: 1px solid var(--sw-ctl-strong); border-radius: 7px; background: #fff; color: var(--sw-ink); box-sizing: border-box; }
+  #symbox label[for=sym-text] { display: block; margin-top: 10px; }
+  .symlist { list-style: none; margin: 6px 0 0; padding: 0; }
+  .symlist > li { border-top: 1px solid var(--sw-row-line); padding: 8px 0; font-size: var(--t-small); line-height: 1.45; }
+  .symlist > li:first-child { border-top: 0; }
+  .symlist .symhead { font-weight: 600; color: var(--sw-ink); }
+  .symlist .symst { display: block; color: var(--sw-ink-2); }
+  .symlist .symst.warn { color: var(--sw-ink); font-weight: 600; }
+  .symlist fieldset { border: 0; margin: 4px 0 0; padding: 0; }
+  .symlist fieldset legend { font-weight: 600; padding: 0; }
+  .symlist label.pick { display: flex; gap: 8px; align-items: flex-start; min-height: 44px; padding: 6px 0; cursor: pointer; }
+  .symlist label.pick input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+  .symnotes p { font-size: var(--t-small); line-height: 1.45; margin: 4px 0; color: var(--sw-ink-2); }
+  .symnotes p.warn { color: var(--sw-ink); font-weight: 600; }
+  .soilrow .val { grid-column: 1 / -1; font-size: var(--t-small); color: var(--sw-ink-2); margin: 0; }
+  .soilrow input[type=text] { width: 100%; }
+  .soilrow select { width: 100%; }
+  @media (max-width: 736px) { .soilrow { grid-template-columns: 1fr 1fr; } .soilrow .wide { grid-column: 1 / -1; } }
+  /* Desktop: two rows per soil (name, share, remove; then texture, slope, erosion, drainage), so the selects are wide
+     enough to show their spelled-out codes (browser review 2026-11-29: "SWP: s" was cut off in one row of seven). */
+  @media (min-width: 737px) {
+    .soilrow { grid-template-columns: minmax(0, 5fr) minmax(0, 2.2fr) minmax(0, 2.6fr) minmax(0, 5.4fr); }
+    .soilrow .wide { grid-column: 1 / 3; }
+    .soilrow .sh { grid-column: 3; } .soilrow .rm { grid-column: 4; }
+    .soilrow .sel4 { grid-row: 2; }
+    .soilrow .val { grid-row: 3; }
+  }
+  .piline { font-size: var(--t-small); color: var(--sw-ink-2); }
+  output.val, .bigval { font-family: var(--f-head); font-weight: 600; font-size: 20px; }
+  /* tables */
+  .tw { overflow-x: auto; border: 1px solid var(--sw-card-line); border-radius: 10px; margin: 8px 0; }
+  .tw.tall { max-height: 460px; overflow-y: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  caption { text-align: left; font-size: var(--t-small); line-height: 1.5; color: var(--sw-ink-2); padding: 8px 12px; }
+  th { font-family: var(--f-mono); font-size: var(--t-cap); text-transform: uppercase; letter-spacing: .06em; text-align: left; color: var(--sw-ink-2); padding: 9px 12px; border-bottom: 1px solid var(--sw-card-line); font-weight: 500; background: var(--sw-white); }
+  .tw.tall thead th { position: sticky; top: 0; }
+  td, tbody th { padding: 9px 12px; border-bottom: 1px solid var(--sw-row-line); color: var(--sw-ink-strong); text-align: left; vertical-align: top; }
+  tbody th { font-family: var(--f-body); font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  thead th.n { white-space: normal; vertical-align: bottom; }
+  /* County table: headers wrap at a sensible width, the County column stays put while the rest scrolls, and the
+     caption sits outside the scroll box (browser review 2026-11-29). */
+  #s1-tablewrap table { font-size: 13.5px; }
+  #s1-tablewrap thead th { min-width: 6.5em; max-width: 11em; vertical-align: bottom; line-height: 1.35; }
+  #s1-tablewrap th[scope=row], #s1-tablewrap thead th:first-child { position: sticky; left: 0; background: var(--sw-white); z-index: 1; min-width: 0; box-shadow: 1px 0 0 var(--sw-card-line); }
+  #s1-tablewrap thead th:first-child { z-index: 3; }
+  #s1-tablewrap thead th { z-index: 2; }
+  #s1-tablewrap td, #s1-tablewrap tbody th { padding: 7px 10px; }
+  @media (min-width: 737px) { #s1-tabledet .scrollcue { display: none; } }
+  /* Phones: the rules table becomes one card per rule, each cell labeled from data-label (headless check 2026-11-27). */
+  @media (max-width: 600px) {
+    #rulestablewrap { overflow-x: visible; }
+    #rulestablewrap caption { display: block; }
+    #rulestablewrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #rulestablewrap table, #rulestablewrap tbody, #rulestablewrap tr, #rulestablewrap th, #rulestablewrap td { display: block; width: auto; }
+    #rulestablewrap tr { border-bottom: 1px solid var(--sw-card-line); padding: 6px 0; }
+    #rulestablewrap tbody th { border: 0; padding: 8px 12px 2px; font-size: 15px; }
+    #rulestablewrap td { border: 0; padding: 3px 12px; }
+    #rulestablewrap td::before { content: attr(data-label); display: block; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--sw-ink-3); }
+  }
+  /* Phones: the step number column goes and amounts wrap, so the description and the amount both fit in 390 px (headless check 2026-11-27). */
+  @media (max-width: 600px) { #farmtablewrap th:first-child, #farmtablewrap td:first-child { display: none; } #farmtablewrap td.n, #farmtablewrap th.n { white-space: normal; min-width: 7.5em; } #farmtablewrap td, #farmtablewrap th { padding: 8px 8px; } }
+  tr.sel td, tr.sel th, #s1-tablewrap tr.sel th[scope=row] { background: #FFF8E6; }
+  tr.total td, tr.total th { font-weight: 700; border-top: 2px solid var(--sw-ink-2); }
+  .tag { display: inline-block; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--sw-ctl-strong); border-radius: 4px; padding: 0 5px; margin-left: 4px; color: var(--sw-ink-2); }
+  /* maps */
+  .mapgrid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 736px) { .mapgrid { grid-template-columns: 1fr; } }
+  svg.map { width: 100%; height: auto; display: block; }
+  svg.map path.co { stroke: var(--sw-ctl-strong); stroke-width: 0.8; cursor: pointer; }
+  svg.map path.co:hover { stroke: var(--sw-ink-2); stroke-width: 2; }
+  svg.map path.co.sel { stroke: var(--sw-ink); stroke-width: 3.5; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--sw-ink-2); margin: 6px 0; }
+  .legend span i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--sw-card-line); }
+  .card { border: 1px solid var(--sw-card-line); border-radius: 11px; padding: 14px 16px; background: var(--sw-panel); }
+  .card h3 { margin: 0 0 8px; }
+  .card dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: var(--t-small); }
+  .card dt { color: var(--sw-ink-2); } .card dd { margin: 0; text-align: right; font-weight: 600; }
+  svg.dmap { width: 100%; height: auto; max-height: 520px; display: block; margin: 0 auto; border: 1px solid var(--sw-card-line); border-radius: 8px; cursor: crosshair; background: #fff; }
+  svg.dmap text { pointer-events: none; font-family: var(--f-body); }
+  /* the line under the map: what the pointer is over, then what a click picked; space reserved so the map does not move */
+  .dmapline { min-height: 3em; margin: 2px 0 0; }
+  details.side, details.how { border: 1px solid var(--sw-card-line); border-radius: 11px; background: var(--sw-white); margin: 12px 0; }
+  details.side > summary, details.how > summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 12px 16px; }
+  details.side .body, details.how .body { padding: 0 16px 12px; }
+  details.how h2 { font-size: 17px; display: inline; margin: 0; }
+  .caveats { border-left: 4px solid var(--sw-ink-2); background: var(--sw-panel); border-radius: 8px; padding: 10px 16px; margin: 12px 0; }
+  .caveats ul { margin: 4px 0; }
+  .iccnote { border-left: 4px solid var(--sw-ink-2); background: var(--sw-panel); border-radius: 8px; padding: 8px 14px; margin: 10px 0; color: var(--sw-ink); }
+  /* step 4 explorer and charts */
+  .provpick select { width: 100%; max-width: 640px; }
+  .provbody { margin: 14px 0 6px; }
+  .provbody h3 { margin: 4px 0 8px; font-size: 19px; }
+  .provdl { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 6px 14px; margin: 0 0 12px; font-size: var(--t-small); line-height: 1.5; }
+  .provdl dt { color: var(--sw-ink-3); font-weight: 600; }
+  .provdl dd { margin: 0; color: var(--sw-ink-strong); }
+  @media (max-width: 600px) { .provdl { grid-template-columns: 1fr; gap: 2px; } .provdl dd { margin-bottom: 6px; } }
+  figure.chart { margin: 14px 0 6px; border: 1px solid var(--sw-card-line); border-radius: 11px; padding: 12px 14px 8px; background: var(--sw-white); }
+  figure.chart .ctitle { font-family: var(--f-head); font-weight: 600; font-size: 16px; line-height: 1.35; margin: 0 0 6px; color: var(--sw-ink); }
+  figure.chart .ckey { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--sw-ink-2); margin: 0 0 6px; }
+  figure.chart .ckey i { display: inline-block; width: 18px; height: 3px; vertical-align: 3px; margin-right: 5px; }
+  figure.chart svg { width: 100%; height: auto; display: block; font-family: var(--f-body); }
+  figure.chart figcaption { font-size: 12.5px; line-height: 1.45; color: var(--sw-ink-2); margin: 6px 0 0; }
+  figure.chart figcaption p { font-size: inherit; line-height: inherit; margin: 0 0 4px; }
+  figure.chart details > summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; min-height: 36px; padding: 8px 0; color: var(--sw-ink-2); }
+  .nochart { border-left: 4px solid var(--sw-ctl-strong); background: var(--sw-panel); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: var(--t-small); }
+  .srcline { font-size: 12.5px; color: var(--sw-ink-2); margin: 8px 0 0; }
+  ol.outline li { margin-bottom: 4px; }
+  /* steps (as ohio_tax_model.html) */
+  body.stepmode .stepoff { display: none !important; }
+  .stepnav { margin: 6px 0 16px; }
+  .stepnav .stepnow { font-size: var(--t-small); color: var(--sw-ink-3); margin: 0 0 8px; }
+  .stepnav ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; }
+  .stepnav button { font: inherit; font-size: var(--t-btn); font-weight: 600; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--sw-ctl-line); background: var(--sw-white); color: var(--sw-ink-2); cursor: pointer; }
+  .stepnav button:hover { background: var(--sw-panel-2); }
+  .stepnav button[aria-current="step"] { background: var(--sw-ink-strong); border-color: var(--sw-ink); box-shadow: inset 0 0 0 1px var(--sw-ink); color: #fff; }
+  /* Phones: one row of pills that scrolls sideways; the current pill is scrolled into view (showStep). */
+  @media (max-width: 600px) {
+    .stepnav ol { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+    .stepnav ol::-webkit-scrollbar { display: none; }
+    .stepnav li { flex: 0 0 auto; }
+    .stepnav button { min-height: 44px; white-space: nowrap; }
+  }
+  .stepfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 26px 0 10px; padding-top: 14px; border-top: 1px solid var(--sw-divider); }
+  .stepfoot .stepalt { margin-left: auto; font-size: var(--t-small); }
+  .stepfoot .stepalt a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+  @media (max-width: 600px) { .stepfoot .stepalt { flex-basis: 100%; margin-left: 0; } }
+  /* Step 3's result: pinned above the table; on phones it sticks to the bottom of the screen while step 3's inputs
+     are on screen, so a changed input visibly changes the number. A held (dimmed) result is the last valid one. */
+  .resultbar { border: 1px solid var(--sw-card-line); border-left: 4px solid var(--sw-ink-strong); border-radius: 10px; background: var(--sw-panel); padding: 12px 16px; margin: 22px 0 8px; }
+  .resultbar p { margin: 0; }
+  .resultbar .resline { font-family: var(--f-head); font-weight: 600; font-size: 20px; line-height: 1.3; color: var(--sw-ink); }
+  .resultbar .resnote { font-size: var(--t-small); line-height: 1.45; color: var(--sw-ink-2); margin-top: 4px; }
+  .resultbar .err { margin-top: 6px; }
+  .stale .resline, .stale .resnote, #farmtablewrap.stale { opacity: .45; }
+  @media (max-width: 600px) {
+    .resultbar { position: sticky; bottom: 0; z-index: 5; margin: 18px -8px 8px; padding: 10px 12px; box-shadow: 0 -4px 12px rgba(0,0,0,.08); }
+    .resultbar .resline { font-size: 17px; }
+    .resultbar .resnote { font-size: 12.5px; }
+  }
+  .scrollcue { margin: 0 0 4px; }
+  .cmplist { list-style: none; padding: 0; margin: 4px 0 8px; font-size: var(--t-small); }
+  .cmplist li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--sw-row-line); padding: 6px 0; font-size: var(--t-small); line-height: 1.4; }
+  .cmplist li.farm { font-weight: 700; color: var(--sw-ink); }
+  .cmplist li span:last-child { white-space: nowrap; }
+  .provcaveat { border-left: 4px solid var(--sw-ink-2); background: var(--sw-panel); border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: var(--t-small); line-height: 1.5; }
+  /* Phones: tap targets at least 44 px */
+  @media (max-width: 600px) {
+    .btn-row .seglab { flex-basis: 100%; }
+    .btn.small { min-height: 44px; }
+    figure.chart details > summary, details.side > summary { min-height: 44px; display: flex; align-items: center; }
+    .linkbtn { min-height: 44px; }
+  }
+  .stepview { font-size: var(--t-small); margin: 4px 0 10px; }
+  .recap { border: 1px solid var(--sw-card-line); border-left: 4px solid var(--sw-ink-strong); border-radius: 8px; background: var(--sw-panel); padding: 10px 14px; margin: 10px 0 12px; font-size: var(--t-small); line-height: 1.5; }
+  footer.pagefoot { margin-top: 36px; border-top: 1px solid var(--sw-divider); padding-top: 18px; font-size: 13px; line-height: 1.55; color: var(--sw-ink-2); }
+  footer.pagefoot p { font-size: inherit; line-height: inherit; }
+  footer.pagefoot h3 { font-family: var(--f-mono); font-size: var(--t-cap); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--sw-ink-3); margin: 16px 0 6px; }
+  #printsum { display: none; }
+  #printsum .pfig { font-family: var(--f-head); font-weight: 600; font-size: 22px; line-height: 1.3; margin: 8px 0 4px; }
+  #printsum .pnot { border-left: 4px solid var(--sw-ink-2); padding: 4px 10px; margin: 0 0 14px; }
+  .printurl { display: none; }
+  @media print {
+    .stepnav, .stepfoot, .btn, .btn-row, .skip, #stepview { display: none !important; }
+    .printurl { display: block; font-family: var(--f-mono); font-size: var(--t-cap); word-break: break-all; }
+    body.printsum #main > *:not(#printsum) { display: none !important; }
+    body.printsum #printsum { display: block !important; }
+    body.printsum .hero { display: none !important; }
+    body.printsum footer.pagefoot { display: none !important; }   /* the summary carries its own link and notice */
+    svg, .legend i, tr.sel td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div id="wrap">
+  <header class="hero" id="pagehead">
+    <p class="kicker">C. William Swank Program in Rural-Urban Policy · The Ohio State University</p>
+    <h1>Farmland taxes in Ohio</h1>
+    <p class="lead">How Ohio values and taxes farmland, what that means for the tax on farmland, and which other tax provisions apply to agriculture.</p>
+  </header>
+
+  <main id="main" tabindex="-1">
+  <h1 class="srh1" role="heading" aria-level="2">Farmland taxes in Ohio</h1>
+  <div id="linknote" class="banner" hidden></div>
+  <p class="stepview" id="stepview" hidden><a href="?" id="stepviewlink">Go to the step-by-step view</a></p>
+  <nav class="stepnav" id="stepnav" aria-label="Steps" hidden>
+    <p class="stepnow" id="stepnow"></p>
+    <ol id="stepol"></ol>
+  </nav>
+
+  <!-- ===== Step 1. Overview ===== -->
+  <section id="step1" aria-labelledby="h-s1" data-step="1">
+    <p class="steplabel">Overview</p>
+    <h2 id="h-s1" tabindex="-1">Ohio's tax code has several provisions that apply to agriculture</h2>
+    <p class="lead">See how Ohio values farmland for property tax, estimate the tax on your own farmland, and see other tax provisions that apply to agriculture.</p>
+    <p>Ohio taxes farms under the same property, sales, income and business taxes as other owners and businesses, with a number of provisions that apply to agriculture. Among them: Current Agricultural Use Value (CAUV), which values farmland for property tax on its use in farming; the state-paid rollback on farm property tax; sales tax exemptions for things used in farming; income-tax credits for beginning farmers; and others. <span id="s1-count"></span></p>
+    <h3>What this page walks through</h3>
+    <ul class="outline" id="s1-outline"></ul>
+    <p class="note">The figures come from published data and reports of the Ohio Department of Taxation (ODT). They describe how the rules work today; they are not a judgment about whether the rules should change.</p>
+  </section>
+
+  <!-- ===== Step 2. How farmland is valued ===== -->
+  <section id="step2" aria-labelledby="h-s2" data-step="2">
+    <p class="steplabel">How farmland is valued</p>
+    <h2 id="h-s2" tabindex="-1">Farmland is taxed on a formula value for farming, not what it would sell for</h2>
+    <p>Ohio taxes most property on its market value. Farmland enrolled in Current Agricultural Use Value (CAUV) is taxed on its value in farming instead. The state sets that value from soil, crop yields, prices, costs and interest rates (step 3 shows the formula). <span id="s1-values"></span></p>
+    <p>CAUV is one statewide formula built from soil, typical yields, prices and costs. A farm's own earnings, its rent or a bad year do not change it.</p>
+
+    <h3>Who qualifies</h3>
+    <p><strong>CAUV is not automatic: the owner applies to the county auditor and renews every year.</strong></p>
+    <ul id="s1-qualify"></ul>
+
+    <p><strong>What CAUV covers.</strong> CAUV values the farmland only. The farmhouse, a one-acre homesite for each home, and barns and other buildings are valued at market, like other property.</p>
+    <p><strong>Leaving the program.</strong> <span id="s1-leaving"></span></p>
+    <details class="side" id="s1-leavingdet"><summary>Details and exceptions</summary><div class="body"><p id="s1-leaving-more"></p></div></details>
+
+    <h3>The rollback</h3>
+    <p>The rollback is a credit the state pays on part of the farm property tax. <span id="s1-rollback"></span></p>
+    <details class="side" id="s1-leviesdet"><summary>Which levies qualify?</summary><div class="body"><p id="s1-levies"></p></div></details>
+
+    <h3 id="s1-tilehead"></h3>
+    <div class="tiles" id="s1-tiles"></div>
+
+    <h3>Farm property tax by county</h3>
+    <p class="note" id="s1-caption">“Farm property” is the agricultural class on county tax lists. It includes farmhouses and buildings. The map and the column “Tax per enrolled acre, including farm buildings” divide all of it, by enrolled acres or by acres of all farmland, so they are higher than the tax on the land alone. The column “Estimated tax per enrolled acre, land only” estimates the tax on the enrolled land alone; step 3 does the same for one farm.</p>
+    <div class="btn-row" role="radiogroup" aria-labelledby="lab-measure">
+      <span class="seglab" id="lab-measure">Measure:</span>
+      <button type="button" class="btn" id="m-cauv" role="radio" aria-checked="true">Per enrolled acre</button>
+      <button type="button" class="btn" id="m-farm" role="radio" aria-checked="false" tabindex="-1">Per acre of all farmland</button>
+    </div>
+    <div class="btn-row" role="radiogroup" aria-labelledby="lab-amount">
+      <span class="seglab" id="lab-amount">Amount:</span>
+      <button type="button" class="btn" id="a-owner" role="radio" aria-checked="true">After the state's rollback</button>
+      <button type="button" class="btn" id="a-gross" role="radio" aria-checked="false" tabindex="-1">Before the state's rollback</button>
+    </div>
+    <div class="mapgrid">
+      <figure style="margin:0">
+        <div id="s1-map"></div>
+        <div class="legend" id="s1-legend"></div>
+        <figcaption class="note" id="s1-mapcap"></figcaption>
+      </figure>
+      <div>
+        <label class="lbl" for="s1-county">County (or click or tap the map)</label>
+        <select id="s1-county"></select>
+        <div class="card" id="s1-card" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <details class="side" id="s1-tabledet">
+      <summary>Show the county table</summary>
+      <div class="body">
+        <p class="note" id="s1-tablecap"></p>
+        <p class="note scrollcue">Scroll sideways for more columns &rarr;</p>
+        <div class="tw tall" id="s1-tablewrap" tabindex="0" role="region" aria-label="Farm property tax by county (scrollable table)"></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== Step 3. Estimate your farm's tax ===== -->
+  <section id="step3" aria-labelledby="h-s3" data-step="3">
+    <p class="steplabel">Estimate your farm's tax</p>
+    <h2 id="h-s3" tabindex="-1">Estimate the tax on your farmland</h2>
+    <p id="s2-intro"></p>
+    <details class="side" id="s2-darkedet">
+      <summary>Why Darke County?</summary>
+      <div class="body"><p class="note" id="s2-darke"><span id="s2-darke-most">Darke County has more land enrolled in CAUV than any other Ohio county.</span> It is also where Bill Swank was born. He served 28 years as executive vice president of the Ohio Farm Bureau Federation. The Swank Program in Rural-Urban Policy at Ohio State, which built this page, is named for him.</p></div>
+    </details>
+
+    <fieldset>
+      <legend>1. County and tax year</legend>
+      <label class="lbl" for="farm-county">County</label>
+      <select id="farm-county"></select>
+      <p class="field-note" id="ty-line"></p>
+      <div class="btn-row" role="radiogroup" aria-label="Tax year">
+        <button type="button" class="btn" id="ty-2025" role="radio" aria-checked="true"></button>
+        <button type="button" class="btn" id="ty-2026" role="radio" aria-checked="false" tabindex="-1"></button>
+      </div>
+      <p class="field-note" id="ty-note"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Acres by use</legend>
+      <div class="acregrid">
+        <div><label class="lbl" for="ac-crop">Cropland</label><input type="number" id="ac-crop" min="0" step="any" inputmode="decimal" aria-describedby="acres-err"></div>
+        <div><label class="lbl" for="ac-wood">Woodland</label><input type="number" id="ac-wood" min="0" step="any" inputmode="decimal" aria-describedby="acres-err"></div>
+        <div><label class="lbl" for="ac-past">Permanent pasture</label><input type="number" id="ac-past" min="0" step="any" inputmode="decimal" aria-describedby="acres-err"></div>
+        <div><label class="lbl" for="ac-cons">Land in a conservation program</label><input type="number" id="ac-cons" min="0" step="any" inputmode="decimal" aria-describedby="acres-err"></div>
+      </div>
+      <p class="field-note" id="acres-src"></p>
+      <p class="field-note" id="acres-help"></p>
+      <p class="field-note err" id="acres-err" hidden></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Soils</legend>
+      <div class="btn-row" role="radiogroup" aria-label="How to enter soils">
+        <button type="button" class="btn" id="sm-pi" role="radio" aria-checked="true">Quick estimate: soil productivity rating</button>
+        <button type="button" class="btn" id="sm-list" role="radio" aria-checked="false" tabindex="-1">Detailed estimate: enter my soils</button>
+      </div>
+      <div id="pane-pi">
+        <label class="lbl" for="pi">Soil productivity rating (the rating bands the Ohio Department of Taxation publishes)</label>
+        <select id="pi" aria-describedby="piline"></select>
+        <p class="piline" id="piline"></p>
+      </div>
+      <div id="pane-list" hidden>
+        <p class="field-note" id="toquickline">Don't know your soil names? <button type="button" class="linkbtn" id="toquick">Use the quick estimate.</button></p>
+        <p class="field-note">Type a soil name from your county's soil map, such as "Blount," then pick the texture, slope and erosion that match. Each soil gets a share of the enrolled land, and every use (cropland, woodland, pasture) takes the same mix. That is a simplification in this calculator: auditors value the soils under each use separately.</p>
+        <details class="side" id="soilhelp">
+          <summary>Where do I find my soils?</summary>
+          <div class="body"><p class="note">The USDA <a href="https://websoilsurvey.nrcs.usda.gov/">Web Soil Survey</a> lists the soils in your county: choose Ohio and your county as the area of interest (or draw your own fields), then open the soil report's legend. Each map unit's name gives the soil series, its surface texture and its slope range. If no erosion is named, it is slight (S). <a href="https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/government/bulletins/Bulletin26.pdf">ODT Bulletin 26</a> walks through matching your soils to the CAUV table.</p></div>
+        </details>
+        <details class="side" id="symbox">
+          <summary>Have your auditor's soil list? Type the map symbols and acres</summary>
+          <div class="body">
+            <p class="field-note" id="sym-county"></p>
+            <label class="lbl" for="sym-text">Map symbols and acres, one soil per line (for example: AmB2 31.5)</label>
+            <textarea id="sym-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="sym-help"></textarea>
+            <p class="field-note" id="sym-help">You can paste rows copied from the CAUV table on your county auditor's property record. We read the map symbol and the acres on each line and skip the other columns. If the rows say cropland or woodland, only the cropland rows set the soil mix; rows with no land type count as cropland. Water, pits, urban land and similar are left out. Using these soils replaces the soil list below.</p>
+            <div class="btn-row"><button type="button" class="btn primary" id="sym-apply">Use these soils</button> <button type="button" class="btn" id="sym-acres" hidden></button></div>
+            <p class="field-note" id="sym-status" role="status" aria-live="polite"></p>
+            <div id="sym-results"></div>
+          </div>
+        </details>
+        <datalist id="series-list"></datalist>
+        <div id="soilrows"></div>
+        <div class="btn-row"><button type="button" class="btn" id="addsoil">Add a soil</button> <span class="note" id="sharetotal"></span></div>
+        <p class="field-note err" id="sharemsg" hidden></p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Tax rate</legend>
+      <div class="btn-row" role="radiogroup" aria-label="Tax rate">
+        <button type="button" class="btn" id="rm-county" role="radio" aria-checked="true">County average</button>
+        <button type="button" class="btn" id="rm-district" role="radio" aria-checked="false" tabindex="-1">Your taxing district</button>
+      </div>
+      <p class="field-note">The county average is farm tax charged ÷ farm taxable value. A district rate is closer to your own bill.</p>
+      <div id="pane-district" hidden>
+        <label class="lbl" for="district">Taxing district in <span id="dcounty"></span> County</label>
+        <select id="district"></select>
+        <p class="field-note">Each taxing district is one mix of township or city, school district and other local governments. Your tax bill names it. <span id="dnames"></span></p>
+        <p class="field-note" id="dnumbers">The district number on your tax bill may not match the state's number shown in this list (a Fairfield County bill's “011” is “110” here). Match by name and rate.</p>
+        <div class="btn-row"><button type="button" class="btn" id="showdmap">Pick it on a map instead</button> <span class="note" id="dmapstatus" aria-live="polite"></span></div>
+        <div id="dmapwrap" hidden>
+          <p class="field-note" id="dmaphelp">Click or tap where your farm is. Dashed lines are township lines, shaded areas are cities and villages, and solid lines are school district lines; township names are in grey, city and village names in dark italic. The map has no roads. The list above is the keyboard alternative.</p>
+          <div id="dmap"></div>
+          <p class="field-note" id="dmappoint" style="min-height:1.5em;margin:6px 0 0"></p>
+          <p class="field-note dmapline" id="dmappick" aria-live="polite"></p>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="resultbar" id="resultbar" role="group" aria-labelledby="resline">
+      <p class="resline" id="resline"></p>
+      <p class="resnote" id="resnote"></p>
+      <p class="field-note err" id="farmerr" hidden></p>
+    </div>
+    <p class="note" id="resrecord">An estimate from published formulas and county averages, not your tax bill. Your county auditor's records are the source of record.</p>
+    <p class="note iccnote" id="iccnote" role="note" hidden></p>
+    <div class="btn-row" id="copyarea3">
+      <button type="button" class="btn" id="copylink3">Copy a link</button>
+      <button type="button" class="btn" id="printsum3">Save a summary (PDF)</button>
+      <span id="copymsg3" class="note" aria-live="polite"></span>
+    </div>
+
+    <h3 id="h-steps">How the estimate is figured</h3>
+    <div class="tw" id="farmtablewrap"></div>
+    <p class="note" id="rbnote"></p>
+    <p id="compare"></p>
+
+    <details class="side" id="formula">
+      <summary>How ODT sets the value of an acre (example: the soil values set in 2026)</summary>
+      <div class="body"><p class="note" id="formulacounty"></p><div id="formulabody"></div></div>
+    </details>
+    <p class="note" id="reappraisal">A county uses the soil values from its latest reappraisal or update until the next one, normally three years; schedule changes can extend that. That is why neighboring counties can use values set in different years.</p>
+
+    <div class="caveats">
+      <p style="margin:0"><strong>Keep in mind</strong></p>
+      <ul>
+        <li>It assumes all the land qualifies and is enrolled.</li>
+        <li>Special assessments, ditch charges and other fees are not included.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== Step 4. Other farm tax provisions ===== -->
+  <section id="step4" aria-labelledby="h-s4" data-step="4">
+    <p class="steplabel">Other farm tax provisions</p>
+    <h2 id="h-s4" tabindex="-1">Other Ohio tax provisions that apply to agriculture</h2>
+    <p>Choose a provision to see what it does, who qualifies, the law behind it and, where the state publishes one, its estimate over time. Some provisions apply only to agriculture; others also apply to other businesses or homeowners.</p>
+    <p>Many of the estimates come from the state's Tax Expenditure Report. A <strong>tax expenditure</strong> is the state's estimate of the revenue it does not collect because of a special exemption, credit or lower rate. It is not money paid to farmers. <span id="s4-count"></span></p>
+    <div class="provpick">
+      <label class="lbl" for="prov">Provision</label>
+      <select id="prov"></select>
+    </div>
+    <div id="provbody" class="provbody"></div>
+
+    <details class="side" id="alltable">
+      <summary>See all provisions in one table</summary>
+      <div class="body"><div class="tw" id="rulestablewrap"></div></div>
+    </details>
+
+    <h3>Reading these figures</h3>
+    <ul>
+      <li>The state's tax expenditure figures are revenue the state does not collect under current rules. They are not the revenue the state would collect without a provision, because people and businesses would respond.</li>
+      <li>Many voted levies collect a set dollar amount, so when farmland is valued lower, part of the tax shifts to other property, mostly homes. School operating levies held at the 20-mill floor work differently: lower farm values there mean less school revenue rather than a shift.</li>
+      <li>Dollar amounts are in the dollars of each year (nominal), not adjusted for inflation.</li>
+    </ul>
+  </section>
+
+  <!-- ===== Step 5. Save or share ===== -->
+  <section id="step5" aria-labelledby="h-s5" data-step="5">
+    <p class="steplabel">Save or share</p>
+    <h2 id="h-s5" tabindex="-1">Save or share</h2>
+    <p>Copy a link that opens this farm, save a summary as a PDF (use your browser's print dialog), or download the county table.</p>
+    <p class="recap" id="s5-recap"></p>
+    <div class="btn-row" id="copyarea">
+      <button type="button" class="btn primary" id="copylink">Copy a link to this farm</button>
+      <button type="button" class="btn" id="printsumbtn">Save a summary (PDF)</button>
+      <button type="button" class="btn" id="download">Download the county table (CSV)</button>
+      <span id="copymsg" class="note" aria-live="polite"></span>
+    </div>
+    <input id="copyfield" readonly hidden aria-label="Link to this farm">
+  </section>
+
+  <nav class="stepfoot" id="stepfoot" aria-label="Step navigation" hidden>
+    <button type="button" class="btn" id="stepback">Back</button>
+    <button type="button" class="btn primary" id="stepnext">Next</button>
+    <button type="button" class="btn" id="gofarm" hidden>Go straight to the estimate</button>
+    <span class="stepalt"><a href="?view=full" id="allview">See everything on one page</a></span>
+  </nav>
+
+  <!-- How we calculate this: no data-step, so it sits under every step. -->
+  <details class="how" id="howcalc">
+    <summary><h2>How we calculate this</h2></summary>
+    <div class="body" id="howbody"></div>
+  </details>
+
+  <div id="printsum"></div>
+  </main>
+
+  <!-- The full footer (funding, open source, educational use) shows on the overview and in the one-page view; steps
+       2-5 show the one-line notice and a link back to it, so the funding statement does not repeat (PI 2026-11-27). -->
+  <footer class="pagefoot" id="about">
+    <h2 class="skip">About this page</h2>
+    <div id="aboutfull">
+      <h3>Funding</h3>
+      <p id="fundingtext">The authors gratefully acknowledge the Ohio Corn and Wheat Growers Association, the Ohio Farm Bureau Federation, and the C. William Swank Program in Rural-Urban Policy at The Ohio State University for funding that supported this project.</p>
+      <h3>Open source</h3>
+      <p>The code, data, and documentation behind this page will be open source: code under the MIT License; data, text, and figures under Creative Commons Attribution 4.0 (CC BY 4.0). Until the repository is public, the code is available on request from <a href="mailto:lade.10@osu.edu">lade.10@osu.edu</a>.</p>
+      <h3>Educational use</h3>
+      <p>For educational use. This estimates taxes from published formulas and averages. It is not tax, legal or financial advice. Questions about a specific parcel go to the county auditor.</p>
+      <p>It is not an official estimate of any government agency. The page, its code, and its data are provided "as is," without warranty of any kind, and may contain errors.</p>
+    </div>
+    <p id="aboutshort" hidden>For educational use; not tax, legal or financial advice, and not an official estimate. <a href="?st=1#about" id="aboutlink">About this page</a>: funding, open-source license and terms.</p>
+    <p class="printurl" id="printurl"></p>
+    <div class="sitefoot">
+      <p>&copy; 2026 C. William Swank Program in Rural-Urban Policy</p>
+      <p>The Ohio State University &middot; Department of Agricultural, Environmental, and Development Economics</p>
+    </div>
+  </footer>
+</div>
+<div id="live" class="skip" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+"use strict";
+(function () {
+  var E = window.CAUVE, C = window.OH_CAUV_COUNTIES, S = window.OH_CAUV_SOILS, F = window.OH_CAUV_FORMULA, D = window.OH_CAUV_DISTRICTS, M = window.OH_TAXMODEL_COUNTIES || null, P = window.OH_CAUV_PROVISIONS;
+  var DATA = { C: C, S: S, F: F, D: D, IX: E.soilIndex(S) };
+  // control geometry and display constants: the only numerals in this file
+  var UI = { frameSlack: 1, liveDelay: 700, classes: 5, dmapW: 640, dmapMaxH: 520, dmapFont: 11.5, dmapFontMin: 9, dmapHalo: 3, copyClear: 4000, cardMargin: 60,
+    // step 4 charts: real-pixel SVG between these widths; font, line-chart height, ticks, bar geometry, top-N sales items
+    salesTop: 15, chartMinW: 280, chartMaxW: 760, chartInset: 30, chartH: 240, chartFont: 12, charW: 0.62, gap: 4, yTicks: 5, yearChars: 5, dot: 3.5,
+    barH: 14, barValueW: 120, wrapMinChars: 20, resizeDelay: 200,
+    // step 3: hold the soil-share check until the reader stops typing (or leaves the box)
+    shareIdle: 600, phoneW: 600 };
+  // ColorBrewer YlGnBu (six-class), the lightest class dropped so the lowest group still shows against the page
+  var PALETTE = ["#c7e9b4", "#7fcdbb", "#41b6c4", "#2c7fb8", "#253494"];
+  var STEP_NAMES = ["Overview", "How farmland is valued", "Estimate your farm's tax", "Other farm tax provisions", "Save or share"];
+  var NSTEPS = STEP_NAMES.length, FARM_STEP = STEP_NAMES.indexOf("Estimate your farm's tax") + 1;
+  // what each later step holds (the overview's list of steps)
+  var STEP_ABOUT = { 2: "how Ohio values farmland for property tax, who qualifies, and farm property tax by county.",
+    3: "the property tax on your own farmland, from its county, acres and soils.",
+    4: "what each provision does, who qualifies, and the state's published estimates over time.",
+    5: "a link to your farm, a printable summary, and the county table." };
+  var B26_URL = "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/government/bulletins/Bulletin26.pdf";   // 03_data-raw/external/odt_cauv/README.md
+  // the toggle pairs, which act as radio groups (arrow keys move the choice)
+  var RADIOS = [["m-cauv", "m-farm"], ["a-owner", "a-gross"], ["ty-2025", "ty-2026"], ["sm-pi", "sm-list"], ["rm-county", "rm-district"]];
+  var EMBEDDED = ((window.self !== window.top) && !/(?:^|[?&])standalone=1(?:&|$)/.test(location.search)) || /(?:^|[?&])embed=1(?:&|$)/.test(location.search);
+  var STEPMODE = !/(?:^|[?&])view=full(?:&|$)/.test(location.search), curStep = 1;
+  var SW = E.statewide(C, F), CUR_TY = C.meta.tax_year, NEXT_TY = CUR_TY + 1;
+  // ui.browse is the county shown on the CAUV step's map and card: browsing only, never the farm's county (st.county).
+  var ui = { measure: "cauv", amount: "owner", browse: null };
+  // "Owner" amounts are after the state rollback only; owner-occupancy and homestead credits on farm homes are not subtracted.
+  // Labels say "after the state's rollback" with no rate: the rate (a tenth of qualifying levies) and the shares it comes to
+  // are in the explanatory text and tables (browser review 2026-11-29).
+  var RB = "after the state's rollback";
+  var DEF = null, st, lastEst = null, lastGood = null, liveTimer = null, ready = false, sharesPending = false, shareTimer = null, held = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function setClass(el, c, on) {
+    if (!el) return;
+    var cur = " " + (el.className || "") + " ", has = cur.indexOf(" " + c + " ") >= 0;
+    if (on && !has) el.className = ((el.className || "") + " " + c).trim();
+    else if (!on && has) el.className = cur.replace(" " + c + " ", " ").trim();
+  }
+  // a toggle button acting as a radio: checked state and roving tab stop
+  function press(id, on) { var el = $(id); if (el) { el.setAttribute("aria-checked", on ? "true" : "false"); el.setAttribute("tabindex", on ? "0" : "-1"); } }
+  function initRadios() {
+    RADIOS.forEach(function (ids) {
+      ids.forEach(function (id, i) {
+        $(id).addEventListener("keydown", function (ev) {
+          var k = ev.key, d = (k === "ArrowRight" || k === "ArrowDown") ? 1 : (k === "ArrowLeft" || k === "ArrowUp") ? -1 : 0;
+          if (!d) return;
+          if (ev.preventDefault) ev.preventDefault();
+          var nx = $(ids[(i + d + ids.length) % ids.length]);
+          if (nx) { nx.click(); nx.focus(); }
+        });
+      });
+    });
+  }
+  function b26Link() { return '<a href="' + B26_URL + '">ODT Bulletin 26</a>'; }
+  function isPhone() { try { return !!(window.matchMedia && window.matchMedia("(max-width: " + UI.phoneW + "px)").matches); } catch (e) { return false; } }
+  function opt(v, label, sel) { return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(label) + "</option>"; }
+  function title(s) { return String(s || "").toLowerCase().replace(/(^|[\s\-,(\/])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  function cty(c) { return c.name + " County"; }
+
+  // =========================================================================================================
+  // Step 1: overview
+  // =========================================================================================================
+  function buildOverview() {
+    var nSales = P.sales_fy2026.length, nFarm = P.sales_fy2026.filter(function (r) { return r.farm; }).length;
+    $("s1-count").textContent = "Step 4 covers " + E.TAX_RULES.length + " of them.";
+    $("s4-count").textContent = "Among sales and use tax provisions alone, the report lists " + nSales + " items; " + nFarm + " of them apply only to agriculture.";
+    // the later steps, each a link to its step (in the one-page view, to its section)
+    $("s1-outline").innerHTML = STEP_NAMES.slice(1).map(function (nm, i) {
+      var n = i + 2;
+      return '<li><a href="' + (STEPMODE ? "?st=" + n : "#step" + n) + '" data-go="' + n + '">' + esc(nm) + "</a>: " + esc(STEP_ABOUT[n]) + "</li>";
+    }).join("");
+    $("s1-outline").addEventListener("click", function (ev) {
+      var g = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-go");
+      if (g && STEPMODE) { if (ev.preventDefault) ev.preventDefault(); goStep(+g); }
+    });
+  }
+
+  // =========================================================================================================
+  // Step 2: what CAUV is (the map and county select here are for browsing; they do not change the farm)
+  // =========================================================================================================
+  function buildCauv() {
+    var ar = F.assessment_ratio, R = E.RULES;
+    var v = "In tax year " + SW.tax_year + ", enrolled land was worth " + E.usdBig(SW.cauv_100) + " at its farming value";
+    v += SW.market_100 != null ? " against " + E.usdBig(SW.market_100) + " at market value, about " + E.pct(SW.ratio, 0) + " as much." : ".";
+    // step 4's CAUV chart shows taxable value; say which measure this is (browser review 2026-11-29)
+    v += " These are full values. Ohio taxes " + E.pct(ar, 0) + " of full value (the taxable value), so step 4's chart of the same land shows smaller numbers.";
+    $("s1-values").textContent = v;
+    $("s1-qualify").innerHTML = [
+      esc("Land farmed commercially for the " + numWord(R.years_farmed) + " years before applying."),
+      esc("At least " + R.min_acres + " acres in qualifying farm use. With less, the farming must have grossed an average of at least " + E.usd(R.min_gross_usd) + " a year over those years, or show evidence of anticipated gross income of that amount in the year of the application."),
+      // R.C. 5713.30(A)(1), (M); Bulletin 26 "Conservation" and "Noncommercial Woodlands"
+      esc("Land in a federal conservation or land-retirement program, and noncommercial woodland next to qualifying farmland, have their own rules; see ") + b26Link() + "."
+    ].map(function (t) { return "<li>" + t + "</li>"; }).join("");
+    // Bulletin 26, Recoupment: conversion includes a missed renewal or a new owner not applying, "unless there is good
+    // cause shown"; R.C. 5713.34(A)(3): no charge for the part converted to an energy facility if the rest stays in farming.
+    $("s1-leaving").textContent = "If land stops qualifying, the owner repays the last " + numWord(R.recoupment_years) + " years of tax savings. Ask the county auditor before changing how land is used.";
+    $("s1-leaving-more").innerHTML = esc("Land converted out of farming owes back the tax it saved over the previous " + numWord(R.recoupment_years) +
+      " years, called recoupment. Missing the annual renewal, or a new owner not applying, also counts as leaving the program, unless the county board of revision finds good cause." +
+      " One exception: when part of a parcel is converted to an energy facility, such as a solar array, and the rest stays in farming, the converted part owes no recoupment. It still leaves CAUV, and the rest must still qualify." +
+      // R.C. 5713.34(C): land acquired by a public entity other than by eminent domain, kept principally undeveloped for a
+      // public purpose (park districts and some others); Bulletin 26: H2Ohio-funded projects (Section 801.290).
+      " Other exceptions exist, for example some land a park district or other public body acquires without eminent domain and keeps undeveloped, and some H2Ohio-funded projects; see ") + b26Link() + ".";
+    $("s1-tilehead").textContent = "Statewide, tax year " + SW.tax_year;
+    $("s1-tiles").innerHTML = [
+      [E.fixed(SW.acres / 1e6, 1) + " million", "acres enrolled in CAUV"],
+      [E.usdBig(SW.net), "in property tax charged on farm property"],
+      [E.usdBig(SW.owner), "of it " + RB]
+    ].map(function (t) { return '<div class="tile"><div class="big">' + esc(t[0]) + '</div><p class="lab">' + esc(t[1]) + "</p></div>"; }).join("");
+    // R.C. 319.302(A)(4): qualifying levies are inside millage, levies approved before Sept. 29, 2013, certain charter
+    // levies, and their renewals and R.C. 5705.199 substitutes; LSC p. 5: "New and replacement levies approved at
+    // elections held on or after November 2013 are not included" (source notes, review fixes round 2).
+    $("s1-levies").textContent = "Qualifying levies are inside (unvoted) millage, levies approved before " + R.credit_cutoff_date +
+      ", certain charter levies, and their renewals and substitutes. New additional and replacement levies generally don't qualify.";
+    $("s1-county").innerHTML = C.counties.map(function (c) { return opt(c.name, c.name); }).join("");
+    $("s1-county").addEventListener("change", function () { browseCounty(this.value, false); });
+    ["cauv", "farm"].forEach(function (m) { $("m-" + m).addEventListener("click", function () { ui.measure = m; renderCauv(); syncFrameHeight(); }); });
+    ["owner", "gross"].forEach(function (a) { $("a-" + a).addEventListener("click", function () { ui.amount = a; renderCauv(); syncFrameHeight(); }); });
+    $("s1-map").addEventListener("click", function (ev) {
+      var t = ev.target, f = t && t.getAttribute && t.getAttribute("data-fips");
+      if (f) { var c = E.county(C, f); if (c) browseCounty(c.name, true); }
+    });
+  }
+  // The three rollback percentages in one sentence: the statutory rate, the statewide average share, and one place's.
+  function rollbackLine(place, share) {
+    return "The state pays " + E.pct(F.nonbusiness_credit_rate, 0) + " of the tax from qualifying levies. New additional and replacement levies generally don't qualify, so it averages about " +
+      E.pct(SW.rollback_share, 1) + " of a farm bill statewide and " + E.pct(share, 1) + " in " + place + ".";
+  }
+  function numWord(n) { return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n); }
+  function measureLabel() {
+    return (ui.measure === "farm" ? "per acre of all farmland" : "per enrolled acre") + (ui.amount === "gross" ? ", before the rollback" : ", " + RB);
+  }
+  function browseCounty(name, fromMap) {
+    var c = E.county(C, name); if (!c) return;
+    ui.browse = c.name; renderCauv(); syncFrameHeight();
+    if (fromMap && ready) {
+      $("live").textContent = cty(c) + " shown.";
+      // on a phone the county card sits under the map: bring it into view so a tap visibly does something
+      var card = $("s1-card");
+      try {
+        var rc = card.getBoundingClientRect && card.getBoundingClientRect(), vh = window.innerHeight;
+        if (rc && vh && rc.top > vh - UI.cardMargin) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (e) { /* ignore */ }
+    }
+  }
+  function renderCauv() {
+    var key = ui.measure + "|" + ui.amount + "|" + ui.browse;
+    if (key === ui.drawn) return;
+    ui.drawn = key;
+    press("m-cauv", ui.measure === "cauv"); press("m-farm", ui.measure === "farm");
+    press("a-owner", ui.amount === "owner"); press("a-gross", ui.amount === "gross");
+    var vals = C.counties.map(function (c) { return E.countyMeasure(c, ui.measure, ui.amount); });
+    var q = E.quantileBreaks(vals, UI.classes), sel = E.county(C, ui.browse);
+    if (M) {
+      var byF = {}; M.counties.forEach(function (m) { byF[m.fips] = m; });
+      var paths = C.counties.map(function (c) {
+        var m = byF[c.fips]; if (!m) return "";
+        var x = E.countyMeasure(c, ui.measure, ui.amount);
+        return '<path class="co' + (sel && sel.fips === c.fips ? " sel" : "") + '" data-fips="' + c.fips + '" fill="' + PALETTE[E.classOf(x, q.breaks)] + '" fill-rule="evenodd" d="' + m.d + '"><title>' + esc(c.name + ": " + E.usd(x, 2) + " " + measureLabel()) + "</title></path>";
+      });
+      // the selected county is drawn last so its outline sits on top
+      var si = sel ? C.counties.indexOf(sel) : -1;
+      if (si >= 0) { var p = paths.splice(si, 1)[0]; paths.push(p); }
+      $("s1-map").innerHTML = '<svg class="map" viewBox="' + M.viewBox + '" role="img" aria-labelledby="s1-maptitle"><title id="s1-maptitle">' +
+        esc("Map of Ohio counties shaded by farm property tax " + measureLabel() + ", tax year " + SW.tax_year + ". The county list beside the map gives every value.") + "</title>" + paths.join("") + "</svg>";
+      var edges = [q.min].concat(q.breaks).concat([q.max]);
+      $("s1-legend").innerHTML = PALETTE.map(function (col, i) { return '<span><i style="background:' + col + '"></i>' + esc(E.usd(edges[i], 0) + " to " + E.usd(edges[i + 1], 0)) + "</span>"; }).join("");
+      $("s1-mapcap").textContent = "Farm property tax " + measureLabel() + ", tax year " + SW.tax_year + ". Darker means higher. Five groups with about the same number of counties each. Lake Erie waters are not shown." +
+        " “All farmland” is the 2022 Census of Agriculture's land in farms. County figures are from the state's county tax report, before the Inflation Cap Credit (H.B. 186), which that report does not include.";
+    }
+    $("s1-county").value = sel ? sel.name : "";
+    $("s1-rollback").textContent = sel ? rollbackLine(cty(sel), E.countyRate(sel).rollback) : "";
+    renderCountyCard(sel);
+    renderCountyTable(sel);
+  }
+  function renderCountyCard(c) {
+    if (!c) { $("s1-card").innerHTML = ""; return; }
+    var yr = E.tableYear(c, CUR_TY);
+    // Counties that fail a consistency check (1u section IV) get the share marked as approximate, and no split of the rest.
+    var approx = c.cauv_share_of_ag_taxable > 0 && (c.flag_rate || c.flag_share);
+    var share = c.cauv_share_of_ag_taxable > 0 ? (approx ? "about " : "") + E.pct(c.cauv_share_of_ag_taxable, 0) + (approx ? " (approximate)" : "") : "not shown";
+    var amt = ui.amount === "gross" ? "before the rollback" : RB;
+    var rows = [
+      ["Enrolled acres", E.num(c.cauv_acres)],
+      ["Average CAUV value per acre", E.usd(c.cauv_value_per_acre)],
+      ["Tax per enrolled acre, including farm buildings (" + amt + ")", E.usd(E.countyMeasure(c, "cauv", ui.amount), 2)],
+      ["Estimated tax per enrolled acre, land only (" + amt + ")", E.usd(E.countyLandOnly(c, ui.amount), 2)],
+      ["Tax per acre of all farmland (2022 Census of Agriculture)", E.usd(E.countyMeasure(c, "farm", ui.amount), 2)],
+      ["Soil values used in tax year " + CUR_TY, String(yr)],
+      ["Share of farm property value that is enrolled land", share]
+    ];
+    var foot = approx
+      ? "This county's reported totals do not line up, so the share of farm property value that is enrolled land is an approximation, and we do not describe the rest."
+      : c.cauv_share_of_ag_taxable > 0
+      ? "The rest of the farm property value is houses, homesites, buildings and land not in CAUV."
+      : "This county reports no CAUV value in its abstract of the tax list, so the share cannot be computed.";
+    var used = [];
+    if (c.flag_rate) used.push("the average of its taxing districts' farm tax rates, weighted by farm value");
+    if (c.flag_share) used.push("ODT's report of CAUV values for the share of farm property that is enrolled land");
+    var flagNote = used.length ? "This county's reported totals are unusual, so we use " + used.join(", and ") + "." : "";
+    $("s1-card").innerHTML = "<h3>" + esc(cty(c)) + "</h3><dl>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + '</dl><p class="note" style="margin:8px 0 0">' + esc(foot) + "</p>" +
+      (flagNote ? '<p class="note" id="s1-flagnote" style="margin:6px 0 0">' + esc(flagNote) + "</p>" : "");
+  }
+  function renderCountyTable(sel) {
+    var amt = ui.amount === "gross" ? "before the rollback" : RB;
+    var head = ["County", "Enrolled acres", "Average CAUV value per acre", "Tax per enrolled acre, including farm buildings", "Estimated tax per enrolled acre, land only", "Tax per acre of all farmland (2022)", "Soil values used (tax year " + CUR_TY + ")"];
+    var body = C.counties.map(function (c) {
+      return '<tr' + (sel && sel.fips === c.fips ? ' class="sel"' : "") + '><th scope="row">' + esc(c.name) + "</th>" +
+        '<td class="n">' + E.num(c.cauv_acres) + '</td><td class="n">' + E.usd(c.cauv_value_per_acre) + '</td><td class="n">' + E.usd(E.countyMeasure(c, "cauv", ui.amount), 2) +
+        '</td><td class="n">' + E.usd(E.countyLandOnly(c, ui.amount), 2) + '</td><td class="n">' + E.usd(E.countyMeasure(c, "farm", ui.amount), 2) + '</td><td class="n">' + E.tableYear(c, CUR_TY) + "</td></tr>";
+    }).join("");
+    // the caption sits above the scroll box, so it does not scroll away with the columns
+    $("s1-tablecap").textContent = "Farm property tax by county, tax year " + SW.tax_year + ", " + amt + ". “Including farm buildings” covers all farm property: houses, homesites and buildings as well as land; “land only” is the county's farm tax rate applied to its enrolled land. “All farmland” acres are from the 2022 Census of Agriculture. These figures are from the state's county tax report, before the Inflation Cap Credit (H.B. 186), which that report does not include.";
+    $("s1-tablewrap").innerHTML = '<table aria-describedby="s1-tablecap"><thead><tr>' + head.map(function (h, i) { return '<th scope="col"' + (i ? ' class="n"' : "") + ">" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table>";
+  }
+
+  // =========================================================================================================
+  // Step 3: your farm
+  // =========================================================================================================
+  function buildFarm() {
+    DEF = E.defaultState(F, DATA);
+    var dc = E.county(C, DEF.county);
+    // the "more land enrolled than any other county" clause shows only if the data say so
+    $("s2-darke-most").hidden = !(SW.largest && SW.largest.name === dc.name);
+    $("farm-county").innerHTML = C.counties.map(function (c) { return opt(c.name, c.name); }).join("");
+    $("farm-county").addEventListener("change", function () { setCounty(this.value); });
+    $("ty-2025").textContent = "Tax year " + CUR_TY;
+    $("ty-2026").textContent = "Tax year " + NEXT_TY + " (uses " + CUR_TY + " tax rates)";
+    $("ty-2025").addEventListener("click", function () { st.ty = CUR_TY; changed("Tax year " + CUR_TY + "."); });
+    $("ty-2026").addEventListener("click", function () { st.ty = NEXT_TY; changed("Tax year " + NEXT_TY + "."); });
+    E.USES.forEach(function (u) {
+      $("ac-" + u).max = E.RULES.max_acres_per_use;
+      // a number box holding something it cannot read (a lone "-") reports "" with validity.badInput; keep that as an error
+      $("ac-" + u).addEventListener("input", function () { st.acres[u] = this.value === "" ? (this.validity && this.validity.badInput ? "?" : "") : +this.value; changed(); });
+    });
+    $("sm-list").addEventListener("click", function () { st.soilMode = "list"; renderSoilMode(); changed("Detailed estimate."); loadSymbols(null); });
+    $("sm-pi").addEventListener("click", function () { st.soilMode = "pi"; renderSoilMode(); changed("Quick estimate."); });
+    $("toquick").addEventListener("click", function () { st.soilMode = "pi"; renderSoilMode(); changed("Quick estimate."); try { $("sm-pi").focus(); } catch (e) { /* ignore */ } });
+    function onPi() { st.pi = +this.value; changed(); }
+    $("pi").addEventListener("change", onPi); $("pi").addEventListener("input", onPi);
+    $("series-list").innerHTML = DATA.IX.series.map(function (s) { return '<option value="' + esc(s) + '">'; }).join("");
+    $("addsoil").addEventListener("click", function () {
+      st.soils.push({ series: "", texture: null, slope: null, erosion: null, drainage: null, share: 0 });
+      renderSoilRows("s-series-" + (st.soils.length - 1)); changed("Soil row added.");
+    });
+    $("soilrows").addEventListener("change", onSoilEvent);
+    $("soilrows").addEventListener("input", onSoilEvent);
+    $("soilrows").addEventListener("click", onSoilEvent);
+    $("rm-county").addEventListener("click", function () { st.rateMode = "county"; renderRateMode(); changed(); });
+    $("rm-district").addEventListener("click", function () { st.rateMode = "district"; renderRateMode(); changed(); });
+    $("district").addEventListener("change", function () { st.district = this.value || null; changed(); });
+    $("showdmap").addEventListener("click", showDistrictMap);
+    $("dmap").addEventListener("click", onDistrictMapClick);
+    $("dmap").addEventListener("mousemove", onDistrictMapMove);
+  }
+  // Step 3's intro names the farm actually on screen (browser review 2026-11-29); the "Why Darke County?" box shows only
+  // while the farm is in the starting county.
+  function totalAcres(a) { return E.USES.reduce(function (t, u) { return t + (+a[u] > 0 ? +a[u] : 0); }, 0); }
+  function renderIntro() {
+    var c = E.county(C, st.county), dc = E.county(C, DEF.county), n = totalAcres(st.acres), isDef = c && c.name === dc.name && n === totalAcres(DEF.acres);
+    var t = isDef
+      ? "We start with an illustrative " + E.acresText(n) + "-acre corn and soybean farm in " + cty(dc) + ". Its soils are an assumed mix, not measured on a real farm. The quick estimate starts on the soil rating band whose average value is closest to that mix; the detailed estimate starts with the mix itself."
+      : "This estimate is for " + E.acresText(n) + " acres of farmland in " + (c ? cty(c) : "the county you pick") + ".";
+    $("s2-intro").textContent = t + " Change the county, the acres or the soils to match your own farm. The estimate covers the land only, not the house or buildings.";
+    $("s2-darkedet").hidden = !(c && c.name === dc.name);
+  }
+  // The rating choices: ODT's published bands, 50-59 split at its minimum rule.
+  function renderPiChoices(yr) {
+    var cur = E.piChoice(st.pi), ty = F.table_years[String(yr)];
+    $("pi").innerHTML = E.PI_CHOICES.map(function (ch) {
+      var lab = E.piChoiceLabel(ch) + (ty && ch[1] != null && ch[1] <= ty.floors.low_pi_max && ch[0] >= 50 ? " (ODT's minimum value)" : "");
+      return opt(String(ch[0]), lab, ch === cur);
+    }).join("");
+    $("pi").value = String(cur[0]);
+  }
+  function onSoilEvent(ev) {
+    var t = ev.target, id = (t && t.id) || "", m = /^s-(series|texture|slope|erosion|drainage|share|remove)-(\d+)$/.exec(id);
+    if (!m) return;
+    var k = m[1], i = +m[2], row = st.soils[i];
+    if (!row) return;
+    if (k === "remove") {
+      if (ev.type !== "click") return;
+      st.soils.splice(i, 1);
+      renderSoilRows(st.soils.length ? "s-series-" + Math.max(0, i - 1) : "addsoil");
+      changed("Soil removed."); return;
+    }
+    if (ev.type === "click") return;
+    if (k === "share") {
+      // While a share is being typed the total is usually off; hold the check (and the last estimate) until the reader
+      // pauses or leaves the box, so the estimate is not wiped mid-typing.
+      row.share = t.value === "" ? "" : +t.value;
+      if (shareTimer) clearTimeout(shareTimer);
+      if (ev.type === "change") { sharesPending = false; changed(); return; }
+      sharesPending = true;
+      shareTimer = setTimeout(function () { shareTimer = null; if (sharesPending) { sharesPending = false; changed(); } }, UI.shareIdle);
+      changed(); return;
+    }
+    if (k === "series") {
+      delete row.sym; delete row.id;
+      if (ev.type === "input") {
+        // rebuild only when the typed name is an exact soil name (picked from the list), so typing keeps focus
+        if (!DATA.IX.bySeries[String(t.value).toUpperCase()]) { row.series = t.value; row.texture = row.slope = row.erosion = row.drainage = null; changed(); return; }
+      }
+      var x = E.completeSoil(S, DATA.IX, { series: t.value });
+      row.series = x.series; row.texture = x.texture; row.slope = x.slope; row.erosion = x.erosion; row.drainage = x.drainage;
+      renderSoilRows(id); changed(); return;
+    }
+    if (ev.type !== "change") return;
+    var want = { series: row.series };
+    ["texture", "slope", "erosion", "drainage"].forEach(function (f) { if (f === k) { want[f] = t.value === "" ? null : t.value; } else if (["texture", "slope", "erosion", "drainage"].indexOf(f) < ["texture", "slope", "erosion", "drainage"].indexOf(k)) want[f] = row[f]; });
+    // a later field keeps its value if it is still a valid choice
+    ["texture", "slope", "erosion", "drainage"].forEach(function (f) { if (!(f in want)) want[f] = row[f]; });
+    var y = E.completeSoil(S, DATA.IX, want);
+    row.texture = y.texture; row.slope = y.slope; row.erosion = y.erosion; row.drainage = y.drainage;
+    renderSoilRows(id); changed();
+  }
+  var SOIL_FIELDS = ["texture", "slope", "erosion", "drainage"];
+  var FIELD_LABEL = { texture: "Texture", slope: "Slope (%)", erosion: "Erosion", drainage: "Drainage" };
+  function renderSoilRows(focusId) {
+    var est = lastEst, yr = est && est.tableYear;
+    $("soilrows").innerHTML = st.soils.map(function (s, i) {
+      var known = !!DATA.IX.bySeries[String(s.series || "").toUpperCase()];
+      // a field with a single valid choice left is picked for the reader rather than shown as "Choose"
+      if (known) SOIL_FIELDS.forEach(function (f) { var c1 = E.soilChoices(S, DATA.IX, s)[f]; if (s[f] === undefined && c1.length === 1) s[f] = c1[0]; });
+      var ch = known ? E.soilChoices(S, DATA.IX, s) : null;
+      var h = '<div class="soilrow" role="group" aria-label="Soil ' + (i + 1) + '">' +
+        '<div class="wide"><label class="lbl" for="s-series-' + i + '">Soil ' + (i + 1) + ' name' + (s.sym ? " (map symbol " + esc(s.sym) + (s.pick ? "; needs your pick in the symbol list" : "") + ")" : "") + '</label><input type="text" id="s-series-' + i + '" list="series-list" autocomplete="off" value="' + esc(s.series || "") + '"></div>';
+      SOIL_FIELDS.forEach(function (f) {
+        var opts = ch ? ch[f] : [];
+        h += '<div class="sel4"><label class="lbl" for="s-' + f + "-" + i + '">' + FIELD_LABEL[f] + '</label><select id="s-' + f + "-" + i + '"' + (opts.length ? "" : " disabled") + ">" +
+          (s[f] === undefined || s[f] === null && opts.indexOf(null) < 0 ? opt("", "Choose") : "") +
+          opts.map(function (o) { return opt(o == null ? "" : o, f === "slope" ? (o == null ? "Not stated" : o) : E.soilCodeLabel(f, o), o === s[f]); }).join("") + "</select></div>";
+      });
+      h += '<div class="sh"><label class="lbl" for="s-share-' + i + '">Share of enrolled land (%)</label><input type="number" id="s-share-' + i + '" min="0" max="100" step="any" inputmode="decimal" aria-describedby="sharemsg" value="' + esc(s.share) + '"></div>';
+      h += '<div class="rm"><button type="button" class="btn small" id="s-remove-' + i + '" aria-label="Remove soil ' + (i + 1) + '">Remove</button></div>';
+      var idx = E.findSoil(S, DATA.IX, s), line;
+      if (!String(s.series || "").trim()) line = "Type a soil name to start.";
+      else if (!known) line = "We did not find that soil name. Check the spelling in the Web Soil Survey, or pick a name from the list as you type.";
+      else if (idx < 0) line = "Choose the texture, slope and erosion that match.";
+      else {
+        var v = E.soilValue(S, idx, yr || E.tableYear(E.county(C, st.county), st.ty));
+        line = soilLine(idx, yr || E.tableYear(E.county(C, st.county), st.ty));
+      }
+      return h + '<p class="val" id="s-line-' + i + '">' + esc(line) + "</p></div>";
+    }).join("");
+    if (focusId) {
+      var el = $(focusId);
+      if (el) { try { el.focus(); if (el.setSelectionRange && el.type === "text") el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* ignore */ } }
+    }
+  }
+  function soilLine(idx, yr) { var v = E.soilValue(S, idx, yr); return E.soilLabel(E.decodeSoil(S, idx)) + ": cropland " + E.usd(v.cropland) + ", woodland " + E.usd(v.woodland) + " an acre (soil values set in " + yr + ")."; }
+  function renderSoilMode() {
+    press("sm-pi", st.soilMode === "pi"); press("sm-list", st.soilMode !== "pi");
+    $("pane-list").hidden = st.soilMode === "pi"; $("pane-pi").hidden = st.soilMode !== "pi";
+  }
+  function renderRateMode() {
+    press("rm-county", st.rateMode !== "district"); press("rm-district", st.rateMode === "district");
+    $("pane-district").hidden = st.rateMode !== "district";
+    var c = E.county(C, st.county);
+    if (!c) return;
+    $("dcounty").textContent = c.name;
+    var list = E.districtsForCounty(D, c);
+    if (dmap.only && dmap.onlyCounty !== c.name) dmap.only = null;
+    // after an ambiguous map click, the list holds only the districts that spot could be in
+    if (dmap.only) list = list.filter(function (d) { return dmap.only.indexOf(d.id) >= 0; });
+    if (st.district && !list.some(function (d) { return d.id === st.district; })) st.district = null;
+    $("district").innerHTML = opt("", dmap.only ? "Choose one of these " + list.length + " taxing districts" : "Choose your taxing district", !st.district) + list.map(function (d) {
+      return opt(d.id, title(d.name) + " (" + E.fixed(d.mills, 2) + " mills; district no. " + (+d.id.split("-")[1]) + ")", d.id === st.district);
+    }).join("");
+    $("district").value = st.district || "";
+    // the list's names are the auditor's tax-list spellings; show one from this county as the example
+    var ex = list.filter(function (d) { return /[\/-]/.test(d.name); }).sort(function (a, b) { return b.name.length - a.name.length; })[0];
+    $("dnames").textContent = ex ? "The names in the list are spelled the way the county auditor's tax list spells them, for example “" + title(ex.name) + "”." : "";
+    if (dmap.county && dmap.county !== c.name) { dmap.county = null; $("dmapwrap").hidden = true; $("dmapstatus").textContent = ""; }
+  }
+  function syncInputs() {
+    $("farm-county").value = st.county;
+    E.USES.forEach(function (u) { if (String($("ac-" + u).value) !== String(st.acres[u])) $("ac-" + u).value = st.acres[u]; });
+    $("pi").value = st.pi;
+    press("ty-2025", +st.ty !== NEXT_TY); press("ty-2026", +st.ty === NEXT_TY);
+    renderSoilMode(); renderRateMode();
+  }
+
+  function rowsFor(r) {
+    // One row per land use with acres; a use with no acres is left out.
+    var a = r.acres, rows = [];
+    var mix = r.pi ? (r.pi.floor ? "ODT's minimum for soils rated " + r.pi.low_pi_max + " or less" : "average of ODT's soil-table entries rated " + r.pi.band) : "your soil mix";
+    var woodNote = r.pi && r.piWoodRule === "clearing" ? "; cropland value less ODT's clearing cost, no drainage cost. Woodland values depend on drainage; use the detailed estimate for an exact value" : "";
+    if (a.crop > 0) rows.push(["Cropland, CAUV value (" + mix + ")", E.usd(r.value.crop) + " an acre"]);
+    if (a.wood > 0) rows.push(["Woodland, CAUV value (" + mix + ", woodland column" + woodNote + ")", E.usd(r.value.wood) + " an acre"]);
+    if (a.past > 0) rows.push(["Permanent pasture (valued like " + (r.pastureColumn === "woodland" ? "woodland" : "cropland") + " in the soil values set in " + r.tableYear + ")", E.usd(r.value.past) + " an acre"]);
+    if (a.cons > 0) rows.push(["Conservation land (the lowest value in the table)", E.usd(r.value.cons) + " an acre"]);
+    rows.push(["Whole farm at CAUV (" + E.acresText(r.totalAcres) + " acres)", E.usd(r.totalValue)]);
+    rows.push(["Taxable value: Ohio taxes " + E.pct(F.assessment_ratio, 0) + " of value", E.usd(r.taxable)]);
+    rows.push(["Tax before the rollback, at " + E.fixed(r.rate.mills, 2) + " mills (" + E.usd(r.rate.mills, 2) + " per " + E.usd(1000) + " of taxable value)", E.usd(r.gross)]);
+    rows.push(["State-paid rollback (" + E.pct(r.rate.rollback, 1) + " of this tax: the state pays " + E.pct(F.nonbusiness_credit_rate, 0) + " of the tax on qualifying levies only)", "−" + E.usd(r.rollback)]);
+    if (r.iccStatus === "applied") rows.push([r.rate.basis === "district"
+      ? "Inflation Cap Credit (state law H.B. 186; " + E.iccPartsText(r.rate.district) + ")"
+      : "Inflation Cap Credit (state law H.B. 186; " + cty(r.county) + " average for farmland, " + E.pct(r.iccShare, 1) + " of the tax before the rollback)", "−" + E.usd(r.icc)]);
+    rows.push([(+r.ty === NEXT_TY ? "Illustrative tax on the land" : "Estimated tax on the land"), E.usd(r.net) + " a year, " + E.usd(r.netPerAcre, 2) + " an acre"]);
+    return rows;
+  }
+  function renderEstimate() {
+    var r = E.estimate(DATA, st), c = E.county(C, st.county);
+    lastEst = r;
+    renderIntro();
+    press("ty-2025", +st.ty !== NEXT_TY); press("ty-2026", +st.ty === NEXT_TY);
+    // acres message beside the acres
+    var acreIssues = r.issues.filter(function (x) { return x.code === "acres" || x.code === "acres0"; });
+    $("acres-err").hidden = !acreIssues.length; $("acres-err").textContent = acreIssues.map(function (x) { return x.message; }).join(" ");
+    E.USES.forEach(function (u) { $("ac-" + u).setAttribute("aria-invalid", acreIssues.some(function (x) { return x.use === u || x.code === "acres0"; }) ? "true" : "false"); });
+    // shares: while one is being typed (sharesPending) and the shares are all that is off, hold the message and the result
+    var sv = st.soilMode !== "pi" ? E.validateShares(st.soils) : null;
+    held = !!(sharesPending && sv && !sv.ok && r.issues.every(function (x) { return x.code === "shares" || x.code === "soil"; }));
+    if (sv) {
+      $("sharetotal").textContent = sv.ok ? "Shares add up to " + E.fixed(sv.total, sv.total % 1 ? 1 : 0) + "%." : "";
+      if (!held) {
+        $("sharemsg").hidden = sv.ok; $("sharemsg").textContent = sv.ok ? "" : sv.message;
+        st.soils.forEach(function (s, i) { var el = $("s-share-" + i); if (el) el.setAttribute("aria-invalid", sv.ok ? "false" : "true"); });
+      }
+    } else { $("sharemsg").hidden = true; }
+    if (c) {
+      var yr = E.tableYear(c, st.ty);
+      $("ty-line").textContent = cty(c) + " uses the soil values the state set in " + yr + " in tax year " + st.ty + ". Tax year " + CUR_TY + " is billed in " + NEXT_TY + ", and tax year " + NEXT_TY + " in " + (NEXT_TY + 1) + ".";
+      var nRe = E.reappraisalCount(C, NEXT_TY), same = E.tableYear(c, CUR_TY) === E.tableYear(c, NEXT_TY);
+      $("ty-note").textContent = +st.ty === NEXT_TY
+        ? "Tax year " + NEXT_TY + " uses the soil values in effect for " + NEXT_TY + ". " + nRe + " counties reappraise or update values in " + NEXT_TY + ", which will change their tax rates. This option holds " + CUR_TY + " rates and rollback shares." +
+          (same ? " " + cty(c) + " keeps the soil values the state set in " + yr + ", so the calculator's inputs do not change; a real " + NEXT_TY + " bill can still change with new levies, rate changes or credit adjustments." : "")
+        : "";
+      var inp = F.table_years[String(yr)];
+      $("acres-src").textContent = "Take the cropland, woodland and pasture acres from the CAUV (agricultural use) part of your county auditor's property record, not the land or market-value part, which may label the same acres differently (for example, as pasture). This matters from the soil values set in " + NEXT_TY + " on, which value pasture like woodland.";
+      $("acres-help").textContent = (inp.pasture_column === "woodland" ? "In the soil values the state set in " + yr + ", pasture is valued like woodland." : "In the soil values the state set in " + yr + ", pasture is valued like cropland; from the values set in " + NEXT_TY + " on, it is valued like woodland.") +
+        " Conservation land is valued at the lowest value in ODT's table (" + E.usd(E.lowestValue(S, yr)) + " an acre). Land in a federal conservation program qualifies in full; land used for conservation practices outside one counts only if it is " +
+        E.pct(E.RULES.conservation_practice_max_share, 0) + " or less of the owner's CAUV land.";
+      var pv = E.piValue(F, yr, st.pi);
+      renderPiChoices(yr);
+      $("piline").textContent = !pv ? "" : pv.floor
+        ? "ODT values soils rated " + pv.low_pi_max + " or less at the cropland minimum, " + E.usd(pv.avg) + " an acre, in the soil values set in " + yr + "."
+        : "The average of ODT's soil-table entries rated " + pv.band + ": " + E.usd(pv.avg) + " an acre of cropland (range " + E.usd(pv.low) + " to " + E.usd(pv.high) + ") in the soil values set in " + yr + "." +
+          (pv.split ? " ODT publishes the " + pv.band + " band as one, so this includes soils valued at the minimum." : "") +
+          " A soil productivity rating scores how well a soil grows crops; higher is more productive. The quick estimate uses the band's average value as a stand-in for your own soils." +
+          " To find your soils, ask the county auditor's office, which can often show the soils and CAUV values on each parcel (for example on a CAUV soil worksheet), or switch to the detailed estimate and enter them.";
+      $("formulacounty").textContent = "Counties use the values for their own year. " + cty(c) + " uses the soil values the state set in " + yr + " in tax year " + st.ty + ".";
+    }
+    if (held) return r;   // keep what is shown until the reader pauses
+    if (r.ok) { lastGood = r; drawResult(r, false); $("farmerr").hidden = true; $("farmerr").textContent = ""; }
+    else {
+      $("farmerr").hidden = false; $("farmerr").textContent = fixList(r);
+      // keep the last valid estimate on screen, dimmed, beside what to fix; with none yet, say what is missing
+      if (lastGood) drawResult(lastGood, true);
+      else {
+        setClass($("resultbar"), "stale", false); setClass($("farmtablewrap"), "stale", false);
+        $("resline").textContent = "No estimate yet."; $("resnote").textContent = "";
+        $("farmtablewrap").innerHTML = '<p class="note" style="padding:8px 12px;margin:0">' + esc("To see the estimate: " + fixList(r)) + "</p>";
+        $("rbnote").textContent = "";
+      }
+    }
+    $("compare").textContent = !c ? "" : r.ok
+      ? "The county's average farm property tax" + (+st.ty === NEXT_TY ? " (tax year " + CUR_TY + ")" : "") + " is " + E.usd(c.owner_paid_per_cauv_acre, 2) + " per enrolled acre, " + RB + ". That average includes houses and buildings, and soils differ from farm to farm. For the land alone, the county's average enrolled acre comes to about " + E.usd(c.land_tax_owner_paid_per_acre, 2) + " (tax year " + CUR_TY + "). Both county averages come from the state's county tax report and are before the Inflation Cap Credit, which that report does not include" +
+        (r.iccStatus === "applied" ? "; the estimate above includes the credit." : r.iccStatus === "unknown" ? "; the estimate above leaves the credit out, because the " + NEXT_TY + " credit is not known yet." : ".")
+      : "The county's average farm property tax is " + E.usd(c.owner_paid_per_cauv_acre, 2) + " per enrolled acre, " + RB + ", before the Inflation Cap Credit (the state's county tax report does not include it).";
+    // refresh each soil row's value line (the table year can change with the county or tax year)
+    st.soils.forEach(function (s, i) {
+      var el = $("s-line-" + i), idx = E.findSoil(S, DATA.IX, s);
+      if (el && idx >= 0 && r.tableYear) el.textContent = soilLine(idx, r.tableYear);
+    });
+    return r;
+  }
+  // The result line, the table and the rollback note for one estimate; `stale` dims a held (last valid) estimate.
+  function drawResult(r, stale) {
+    var c = r.county, nextTy = +r.ty === NEXT_TY;
+    setClass($("resultbar"), "stale", stale); setClass($("farmtablewrap"), "stale", stale);
+    var symLines = [symUnmatchedLine(), pickLine(symNeedsPick())].filter(function (x) { return x; });
+    $("resline").textContent = (stale ? (nextTy ? "Last illustrative estimate for the land only: " : "Last estimate for the land only: ") : (nextTy ? "Illustrative estimate for the land only: " : "Estimate for the land only: ")) + E.usd(r.net) + " a year (" + E.usd(r.netPerAcre, 2) + " an acre).";
+    // the symbol box's unmatched-acres and pick notes go right under the figure, before "Not your tax bill"
+    $("resnote").textContent = (symLines.length ? symLines.join(" ") + " " : "") + "Not your tax bill: your bill also covers your house, barns and bins, and may include special assessments.";
+    $("farmtablewrap").innerHTML = '<table id="farmtable"><caption>' + esc(cty(c) + ", tax year " + r.ty + ", soil values the state set in " + r.tableYear + ", " +
+      (r.rate.basis === "district" ? "taxing district rate (" + title(r.rate.district.name) + ", tax year " + CUR_TY + ")" : "county average farm rate (tax year " + CUR_TY + ")") + "." +
+      (nextTy ? " " + ty26Label() : "")) +
+      '</caption><thead><tr><th scope="col" class="n">Step</th><th scope="col">What it is</th><th scope="col" class="n">Amount</th></tr></thead><tbody>' +
+      rowsFor(r).map(function (x, i, all) { return "<tr" + (i === all.length - 1 ? ' class="total"' : "") + '><td class="n">' + (i + 1) + "</td><th scope=\"row\">" + esc(x[0]) + '</th><td class="n">' + esc(x[1]) + "</td></tr>"; }).join("") +
+      "</tbody></table>";
+    $("rbnote").textContent = "About the rollback: " + rollbackLine(r.rate.basis === "district" ? "this taxing district" : cty(c), r.rate.rollback);
+    var icc = E.iccNote(D, C, r, NEXT_TY);   // H.B. 186 Inflation Cap Credit: included where it applies
+    $("iccnote").hidden = !icc; $("iccnote").textContent = icc ? icc.text : "";
+  }
+  function ty26Label() { return "Illustrative: " + NEXT_TY + " soil values with " + CUR_TY + " tax rates and rollback shares, not a forecast of your " + NEXT_TY + " bill."; }
+  // Every issue that holds the estimate back, in the order the inputs appear.
+  function fixList(r) {
+    var seen = {};
+    return r.issues.map(function (x) { return x.message; }).filter(function (m) { if (seen[m]) return false; seen[m] = true; return true; }).join(" ");
+  }
+  function buildFormula() {
+    var yr = "2026", inp = F.table_years[yr], sm = E.sampleFor(F, yr, "MILLGROVE");
+    var rot = inp.rotation, pr = inp.price;
+    var items = [
+      "Yields for each soil, from Ohio State soil studies, adjusted to recent state averages (" + inp.yield_window + ").",
+      "A crop rotation of " + E.pct(rot.corn, 1) + " corn, " + E.pct(rot.soybeans, 1) + " soybeans and " + E.pct(rot.wheat, 1) + " wheat, the standard case. Organic soils use half corn, half soybeans (section B.2).",
+      "Prices: a seven-year average dropping the high and low years, less " + E.pct(inp.management_allowance, 0) + " for management. Corn " + E.usd(pr.corn, 2) + ", soybeans " + E.usd(pr.soybeans, 2) + ", wheat " + E.usd(pr.wheat, 2) + " a bushel.",
+      "Minus the costs of growing the crops, from Ohio State budgets: a seven-year average dropping the high and low years.",
+      "The net return per acre is divided by a capitalization rate of " + E.pct(inp.cap_rate.published_cap_rate, 1) + ". The rate blends a farm loan rate (a seven-year average dropping the high and low years) and an equity rate (a 25-year average return on farm equity), less an equity build-up adjustment, plus an allowance for property tax.",
+      "No cropland is valued below " + E.usd(inp.floors.cropland) + " an acre, and no woodland below " + E.usd(inp.floors.woodland) + "."
+    ];
+    var ex = "";
+    if (sm) {
+      var sk = { series: "MILLGROVE", texture: "SIL", slope: "0-2", erosion: "S", drainage: "VP" };
+      var ti = E.findSoil(S, DATA.IX, sk), tv = ti >= 0 ? E.soilValue(S, ti, yr).cropland : null;
+      var match = tv === sm.value ? ", which matches ODT's table." : (tv != null ? ". ODT's table shows " + E.usd(tv) + "." : ".");
+      ex = "Worked example, Millgrove silt loam, " + sk.slope + "% slope: adjusted yields of " + sm.adjusted_yield.corn + " bushels of corn, " + sm.adjusted_yield.soybeans + " of soybeans and " + sm.adjusted_yield.wheat +
+        " of wheat give net returns of " + E.usd(sm.net_return.corn, 2) + ", " + E.usd(sm.net_return.soybeans, 2) + " and " + E.usd(sm.net_return.wheat, 2) + " an acre. Weighted by the rotation, that is " +
+        E.usd(sm.total_rotational_net_return, 2) + " an acre. Divided by " + E.pct(inp.cap_rate.published_cap_rate, 1) + ", it is " + E.usd(sm.value_unrounded, 2) + ", rounded to " + E.usd(sm.value) + " an acre" + match;
+    }
+    $("formulabody").innerHTML = "<p>Using the figures for tax year " + yr + " (ODT's explanation of the " + yr + " values):</p><ol>" +
+      items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + (ex ? "<li><strong>" + esc(ex) + "</strong></li>" : "") + "</ol>" +
+      '<p class="note">' + esc("ODT's published intermediate figures use unrounded inputs, so recomputing from the rounded inputs shown here can differ by less than a dollar.") + "</p>";
+  }
+
+  // ---- soil map symbols (the box in the detailed estimate) ------------------------------------------------------
+  // The symbol list (data/cauv_soil_symbols.js, built by 02_code/1u2-cauv-soil-symbols.R) loads only when the reader
+  // opens the box or the detailed estimate, through a script tag so it also works from file://.
+  var sym = { Y: window.OH_CAUV_SOIL_SYMBOLS || null, loading: false, failed: false, waiting: [], county: null, list: null, picks: {}, res: null };
+  function symStatus(t) { $("sym-status").textContent = t; }
+  // Bump with the ?v= on the script tags above whenever a data file or the engine changes (tests check they agree).
+  var ASSET_V = "?v=2026-11-30b";
+  function loadSymbols(then) {
+    if (sym.Y) { if (then) then(true); return; }
+    if (then) sym.waiting.push(then);
+    if (sym.loading) return;
+    sym.loading = true; sym.failed = false;
+    loadScript(E.SYMBOLS.file + ASSET_V, function (ok) {
+      sym.loading = false; sym.Y = window.OH_CAUV_SOIL_SYMBOLS || null;
+      if (!ok || !sym.Y) {
+        sym.Y = null; sym.failed = true;
+        symStatus("The soil-symbol list did not load. Pick your soils by name below, or press “Use these soils” to try again.");
+      }
+      var w = sym.waiting; sym.waiting = [];
+      w.forEach(function (f) { f(!!sym.Y); });
+      syncFrameHeight();
+    });
+  }
+  function symCountyLine() {
+    var c = E.county(C, st.county);
+    if (!c) return;
+    $("sym-county").textContent = "Symbols for " + cty(c) + "'s soil survey (USDA Natural Resources Conservation Service). Each county's survey has its own symbols, so the county in part 1 must be the farm's county.";
+    if (sym.list && sym.county && sym.county !== c.name) {
+      symStatus("The matches below are for " + sym.county + " County's soil survey. Press “Use these soils” to match the list for " + cty(c) + ".");
+    }
+  }
+  var USE_WORD = { crop: "cropland", wood: "woodland", past: "pasture", cons: "conservation" };
+  // auditors list acres to three decimals; show them as typed (up to three)
+  function acres3(n) { var r = Math.round(n * 1000) / 1000, d = r % 1 === 0 ? 0 : String(r).split(".")[1].length; return E.fixed(r, Math.min(d, 3)); }
+  function symRowText(id, yr) { return soilLine(id, yr); }
+  // the symbols in the current soil list that still need the reader's pick
+  function symNeedsPick() { return st.soilMode === "pi" ? [] : st.soils.filter(function (s) { return s.sym && s.pick; }).map(function (s) { return s.sym; }); }
+  function pickLine(syms) { return syms.length ? "Map symbol" + (syms.length > 1 ? "s " : " ") + syms.join(", ") + (syms.length > 1 ? " need" : " needs") + " your pick in the symbol list: the estimate uses the first possible row until you pick." : ""; }
+  // the unmatched-acres sentence while the soil list still comes from the symbol list
+  function symUnmatchedLine() { return st.soilMode !== "pi" && sym.res && st.soils.some(function (s) { return s.sym; }) ? E.unmatchedText(sym.res) : null; }
+  function symMixNote(res) {
+    var t = [];
+    if (res.untypedAsCrop) t.push(res.untypedAsCrop + (res.untypedAsCrop === 1 ? " line has" : " lines have") + " no land type, so we treat " + (res.untypedAsCrop === 1 ? "it" : "them") + " as cropland.");
+    if (res.typed && res.mixUse !== "crop") t.push("The list has no cropland lines, so the soil mix comes from its " + USE_WORD[res.mixUse] + " lines.");
+    else if (res.typed) t.push("The calculator gives every use the same soil mix, so only the cropland lines set it.");
+    return t.join(" ");
+  }
+  var IGNORED_WHY = { header: "a header row", "no map symbol": "no map symbol found", "no map symbol or acres": "no map symbol or acres found" };
+  function renderSymResults() {
+    var list = sym.list, res = sym.res, c = E.county(C, sym.county);
+    if (!list || !c) { $("sym-results").innerHTML = ""; $("sym-acres").hidden = true; return; }
+    var yr = E.tableYear(E.county(C, st.county) || c, st.ty);
+    var top = [], un = E.unmatchedText(res), mixNote = symMixNote(res), pk = pickLine(res.soils.filter(function (s) { return s.pick; }).map(function (s) { return s.sym; }));
+    if (un) top.push('<p class="warn">' + esc(un) + "</p>");
+    if (pk) top.push('<p class="warn">' + esc(pk) + "</p>");
+    if (mixNote) top.push('<p>' + esc(mixNote) + "</p>");
+    top.push('<p>' + esc("Check that each soil name matches your auditor's list. Symbols can change between soil-survey editions.") + "</p>");
+    var items = list.items.map(function (x, k) {
+      var use = x.use || "crop", farm = x.status !== "n", inMix = farm && use === res.mixUse;
+      var head = '<span class="symhead">' + esc(x.typed) + (x.typed !== x.symbol && x.status !== "x" ? " (" + esc(x.symbol) + ")" : "") + ", " + (x.acres > 0 ? esc(acres3(x.acres)) + " acres" : "no acres") + (x.use ? ", " + USE_WORD[x.use] : "") + "</span>";
+      var name = x.name ? " " + esc(x.name) + "." : "";
+      var picked = sym.picks[x.symbol] != null && x.ids.indexOf(+sym.picks[x.symbol]) >= 0;
+      var st1 = !farm ? E.symbolStatusText(S, x, c.name) : !inMix ? "Not in the soil mix: the mix comes from the " + USE_WORD[res.mixUse] + " lines." : !(x.acres > 0) && x.status !== "x" ? "No acres on this line, so it is not in the soil mix." : E.symbolStatusText(S, x, c.name, picked);
+      var warn = x.status === "x" || x.status === "u" || x.status === "n" || (x.status === "m" && !picked);
+      var chk = x.check && x.acres > 0 ? '<span class="symst warn">' + esc("Check the acres: we used " + acres3(x.acres) + "; the line also has " + x.others.map(acres3).join(", ") + ".") + "</span>" : "";
+      var body = "";
+      if (x.status === "m" && inMix && x.acres > 0) {
+        var cur = picked ? +sym.picks[x.symbol] : x.ids[0];
+        body = "<fieldset><legend>Pick the state's row for " + esc(x.symbol) + "</legend>" + x.ids.map(function (id, j) {
+          var rid = "sym-pick-" + k + "-" + j;
+          return '<label class="pick" for="' + rid + '"><input type="radio" id="' + rid + '" name="sym-pick-' + k + '" value="' + id + '" data-sym="' + esc(x.symbol) + '"' + (id === cur ? " checked" : "") + "><span>" + esc(symRowText(id, yr)) + "</span></label>";
+        }).join("") + "</fieldset>";
+      } else if (x.ids.length && inMix && x.acres > 0) {
+        body = '<span class="symst">' + esc("The state's row: " + symRowText(x.ids[0], yr)) + "</span>";
+      }
+      return "<li>" + head + name + '<span class="symst' + (warn ? " warn" : "") + '">' + esc(st1) + "</span>" + chk + body + "</li>";
+    });
+    var ign = list.ignored.map(function (g) { return "<li>" + '<span class="symhead">' + esc("Line " + g.line + ": " + g.text) + "</span>" + '<span class="symst">' + esc("Not read (" + (IGNORED_WHY[g.why] || g.why) + ").") + "</span></li>"; });
+    $("sym-results").innerHTML = '<div class="symnotes">' + top.join("") + "</div>" + '<ul class="symlist">' + items.join("") + ign.join("") + "</ul>";
+    // offer the acres totals from the list: only the uses it names (never zero a use the list does not name)
+    var b = res.byUse, set = {};
+    if (res.typed) E.USES.forEach(function (u) { if (b[u] > 0) set[u] = b[u]; });
+    else if (b.crop > 0) set.crop = b.crop;
+    var differs = Object.keys(set).some(function (u) { return Math.abs((+st.acres[u] || 0) - set[u]) > 1e-9; });
+    var lab = res.typed
+      ? "Set " + E.USES.filter(function (u) { return set[u] > 0; }).map(function (u) { return USE_WORD[u] + " to " + acres3(set[u]); }).join(", ") + " acres"
+      : "Set cropland to " + acres3(set.crop || 0) + " acres";
+    $("sym-acres").hidden = !(differs && Object.keys(set).length); $("sym-acres").textContent = lab;
+    sym.acresSet = set;
+  }
+  function applySymbols() {
+    var c = E.county(C, st.county);
+    if (!c) return;
+    if (!sym.Y) { symStatus("Loading the soil-symbol list."); loadSymbols(function (ok) { if (ok) applySymbols(); }); return; }
+    var list = E.readSymbolList(sym.Y, c.fips, $("sym-text").value);
+    if (!list.items.length) { symStatus("We did not find a map symbol and acres on any line. Type one soil per line, such as AmB2 31.5."); return; }
+    if (sym.county !== c.name) sym.picks = {};
+    sym.county = c.name; sym.list = list; sym.res = E.symbolSoils(S, list, sym.picks);
+    var res = sym.res, n = { e: 0, c: 0, m: 0, x: 0, u: 0, n: 0 };
+    list.items.forEach(function (x) { if (n[x.status] !== undefined) n[x.status]++; });
+    var parts = [n.e && n.e + " exact", n.c && n.c + " closest", n.m && n.m + " with a choice of rows", n.x && n.x + " not found", n.u && n.u + " with no row in the state's table", n.n && n.n + " not farmland (left out)"].filter(function (x) { return x; });
+    var msg = "Read " + list.items.length + (list.items.length === 1 ? " line" : " lines") + " for " + cty(c) + ": " + parts.join(", ") + ". " +
+      (list.ignored.length ? list.ignored.length + (list.ignored.length === 1 ? " line was" : " lines were") + " not read; see the list below. " : "");
+    if (res.soils.length) {
+      st.soils = res.soils; st.soilMode = "list";
+      msg += "The soil list below now holds " + res.soils.length + (res.soils.length === 1 ? " soil" : " soils") + ", with shares from " + acres3(res.total) + (res.typed || res.mixUse !== "crop" ? " " + USE_WORD[res.mixUse] : "") + " acres." +
+        (E.unmatchedText(res) || res.needsPick.length ? " See the notes below." : "");
+    } else msg += "No soil on the list could be valued, so the soil list below is unchanged.";
+    symStatus(msg);
+    renderSymResults(); renderSoilMode(); renderSoilRows(null);
+    changed(res.soils.length ? "Soils from map symbols." : null);
+  }
+  function onSymPick(ev) {
+    var t = ev.target, m = /^sym-pick-(\d+)-(\d+)$/.exec((t && t.id) || "");
+    if (!m || !sym.list) return;
+    var x = sym.list.items[+m[1]], id = x && x.ids[+m[2]];
+    if (id == null) return;
+    sym.picks[x.symbol] = id;
+    sym.res = E.symbolSoils(S, sym.list, sym.picks);
+    var o = E.decodeSoil(S, id);
+    st.soils.forEach(function (s) { if (s.sym === x.symbol) { s.series = o.series; s.texture = o.texture; s.slope = o.slope; s.erosion = o.erosion; s.drainage = o.drainage; s.id = id; delete s.pick; } });
+    renderSymResults(); renderSoilRows(null);
+    try { $(t.id).focus(); } catch (e) { /* ignore */ }
+    changed("Row picked for " + x.symbol + ".");
+  }
+  function buildSymbols() {
+    $("symbox").addEventListener("toggle", function () { if ($("symbox").open) loadSymbols(null); syncFrameHeight(); });
+    $("sym-apply").addEventListener("click", applySymbols);
+    $("sym-results").addEventListener("change", onSymPick);
+    $("sym-acres").addEventListener("click", function () {
+      var set = sym.acresSet || {};
+      Object.keys(set).forEach(function (u) { st.acres[u] = set[u]; });   // only the uses the button names
+      syncInputs(); renderSymResults(); changed("Acres set from the soil list.");
+    });
+    symCountyLine();
+  }
+
+  // ---- taxing-district map (loads the two large geometry files only on request) ------------------------------
+  var dmap = { loaded: false, loading: false, county: null, proj: null };
+  function loadScript(src, done) {
+    var s = document.createElement("script"); s.src = src; s.onload = function () { done(true); }; s.onerror = function () { done(false); };
+    document.head.appendChild(s);
+  }
+  function showDistrictMap() {
+    if (dmap.loading) return;
+    if (dmap.loaded) { drawDistrictMap(); return; }
+    dmap.loading = true; $("dmapstatus").textContent = "Loading the map…";
+    loadScript("data/authority_layers.js", function (ok1) {
+      if (!ok1) { dmap.loading = false; $("dmapstatus").textContent = "The map could not load. Use the list above."; return; }
+      loadScript("data/taxing_districts.js", function (ok2) {
+        dmap.loading = false;
+        if (!ok2 || !window.OH_AUTHORITIES || !window.OH_TD) { $("dmapstatus").textContent = "The map could not load. Use the list above."; return; }
+        dmap.loaded = true; drawDistrictMap();
+      });
+    });
+  }
+  function drawDistrictMap() {
+    var A = window.OH_AUTHORITIES, c = E.county(C, st.county);
+    var cf = A.counties.filter(function (f) { return String(f.properties.name).toLowerCase() === c.name.toLowerCase(); })[0];
+    if (!cf) { $("dmapstatus").textContent = "No map for this county. Use the list above."; return; }
+    var b = E.bboxOf(cf.geometry), lat0 = (b[1] + b[3]) / 2, kx = Math.cos(lat0 * Math.PI / 180);
+    var W = UI.dmapW, sc = W / ((b[2] - b[0]) * kx), H = (b[3] - b[1]) * sc;
+    dmap.proj = { b: b, kx: kx, sc: sc, W: W, H: H }; dmap.county = c.name;
+    function pt(p) { return E.fixed((p[0] - b[0]) * kx * sc, 1).replace(/,/g, "") + "," + E.fixed((b[3] - p[1]) * sc, 1).replace(/,/g, ""); }
+    function pathD(g) {
+      var polys = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
+      return polys.map(function (poly) { return poly.map(function (ring) { return "M" + ring.map(pt).join("L") + "Z"; }).join(""); }).join("");
+    }
+    function near(f) { var x = f.bbox || (f.bbox = E.bboxOf(f.geometry)); return !(x[2] < b[0] || x[0] > b[2] || x[3] < b[1] || x[1] > b[3]); }
+    function layer(list, style) { return list.filter(near).map(function (f) { return '<path d="' + pathD(f.geometry) + '" ' + style + "/>"; }).join(""); }
+    // place names: cities and villages first, then townships, each only where it fits and does not collide
+    $("dmapwrap").hidden = false;
+    var shown = Math.min(($("dmap").clientWidth || W), UI.dmapMaxH * W / H), fs = Math.max(UI.dmapFontMin, UI.dmapFont * W / (shown || W)), boxes = [];
+    function labelAt(f) {
+      var polys = f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates], best = null, ba = -1;
+      polys.forEach(function (poly) { var bb = E.bboxOf({ type: "Polygon", coordinates: poly }), a = (bb[2] - bb[0]) * (bb[3] - bb[1]); if (a > ba) { ba = a; best = { poly: poly, bb: bb }; } });
+      var ring = best.poly[0], A2 = 0, cx = 0, cy = 0;
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) { var cr = ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1]; A2 += cr; cx += (ring[j][0] + ring[i][0]) * cr; cy += (ring[j][1] + ring[i][1]) * cr; }
+      var cands = A2 ? [[cx / (3 * A2), cy / (3 * A2)]] : [];
+      cands.push([(best.bb[0] + best.bb[2]) / 2, (best.bb[1] + best.bb[3]) / 2]);
+      var g = { type: "Polygon", coordinates: best.poly }, at = cands.filter(function (q) { return E.inPoly(q, g) && q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3]; })[0];
+      return at ? { at: at, wpx: (best.bb[2] - best.bb[0]) * kx * sc } : null;
+    }
+    function labels(list, attrs, room) {
+      var cn = c.name.toLowerCase();
+      return list.filter(function (f) { return String(f.properties.county || "").toLowerCase() === cn; }).map(function (f) {
+        var nm = String(f.properties.name), L = labelAt(f); if (!L) return "";
+        var w = nm.length * fs * UI.charW, x = (L.at[0] - b[0]) * kx * sc, y = (b[3] - L.at[1]) * sc;
+        if (w > L.wpx * room) return "";
+        var bx = [x - w / 2 - 2, y - fs, x + w / 2 + 2, y + 3];
+        if (boxes.some(function (o) { return !(bx[2] < o[0] || bx[0] > o[2] || bx[3] < o[1] || bx[1] > o[3]); })) return "";
+        boxes.push(bx);
+        return '<text x="' + r1(x) + '" y="' + r1(y) + '" text-anchor="middle" font-size="' + r1(fs) + '" stroke="#fff" stroke-width="' + UI.dmapHalo + '" paint-order="stroke" ' + attrs + ">" + esc(nm) + "</text>";
+      }).join("");
+    }
+    var names = labels(A.municipalities, 'fill="#33302B" font-style="italic" font-weight="600"', 1.6) + labels(A.townships, 'fill="#6C6A64"', 0.9);
+    dmap.feats = { tw: A.townships.filter(near), mu: A.municipalities.filter(near), sd: A.school_districts.filter(near) };
+    $("dmap").innerHTML = '<svg class="dmap" id="dmapsvg" style="max-width:' + r1(UI.dmapMaxH * W / H) + 'px" viewBox="0 0 ' + W + " " + E.fixed(H, 0).replace(/,/g, "") + '" role="img" aria-labelledby="dmaptitle"><title id="dmaptitle">' + esc("Map of " + cty(c) + " with townships, cities and school districts. Click or tap to pick a taxing district; the list above does the same.") + "</title>" +
+      '<path d="' + pathD(cf.geometry) + '" fill="#F7F4EE" stroke="none"/>' +
+      layer(A.municipalities, 'fill="#E8E4DD" stroke="#9A968D" stroke-width="0.6"') +
+      layer(A.townships, 'fill="none" stroke="#9A968D" stroke-width="0.6" stroke-dasharray="3 2"') +
+      layer(A.school_districts, 'fill="none" stroke="#56534D" stroke-width="1.2"') +
+      '<path d="' + pathD(cf.geometry) + '" fill="none" stroke="#1A1A19" stroke-width="2.5"/>' + names + '<g id="dmark"></g></svg>';
+    $("dmapstatus").textContent = ""; $("dmappoint").textContent = ""; $("dmappick").textContent = "";
+  }
+  function drawDistrictMarker(xy) {
+    var g = $("dmark"); if (!g) return;
+    g.innerHTML = xy ? '<circle cx="' + E.fixed(xy[0], 1).replace(/,/g, "") + '" cy="' + E.fixed(xy[1], 1).replace(/,/g, "") + '" r="6" fill="#2B5C8A" stroke="#fff" stroke-width="2"/>' : "";
+  }
+  // Screen point -> map units. getScreenCTM accounts for preserveAspectRatio letterboxing when the box and the county's
+  // shape differ (browser review 2026-11-29: a tall county such as Wood picked the wrong district); the box-ratio math
+  // is the fallback where there is no CTM (the test harness).
+  function dmapXY(ev) {
+    var svg = $("dmapsvg"), p = dmap.proj; if (!svg || !p) return null;
+    try {
+      var m = svg.getScreenCTM && svg.getScreenCTM();
+      if (m && svg.createSVGPoint) { var q = svg.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; q = q.matrixTransform(m.inverse()); return [q.x, q.y]; }
+    } catch (e) { /* fall through */ }
+    if (!svg.getBoundingClientRect) return null;
+    var rc = svg.getBoundingClientRect();
+    return [(ev.clientX - rc.left) * p.W / rc.width, (ev.clientY - rc.top) * p.H / rc.height];
+  }
+  function lonLat(xy) { var p = dmap.proj; return [xy[0] / (p.kx * p.sc) + p.b[0], p.b[3] - xy[1] / p.sc]; }
+  // What is under a point: city or village (else township) and school district, by the map's own names.
+  function placeAt(ll) {
+    function hit(list) { for (var i = 0; i < list.length; i++) { var f = list[i], x = f.bbox; if (ll[0] < x[0] || ll[0] > x[2] || ll[1] < x[1] || ll[1] > x[3]) continue; if (E.inPoly(ll, f.geometry)) return f.properties.name; } return null; }
+    var F2 = dmap.feats || { tw: [], mu: [], sd: [] }, mu = hit(F2.mu), tw = hit(F2.tw), sd = hit(F2.sd);
+    return [mu || (tw ? tw + " Township" : null), sd].filter(function (x) { return x; }).join(", ");
+  }
+  var hoverPending = null;
+  function onDistrictMapMove(ev) {
+    if (!dmap.proj) return;
+    var xy = dmapXY(ev); if (!xy) return;
+    hoverPending = xy;
+    var run = function () { var h = hoverPending; hoverPending = null; if (!h) return; var nm = placeAt(lonLat(h)); $("dmappoint").textContent = nm ? "Pointing at: " + nm + "." : ""; };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run); else run();
+  }
+  function onDistrictMapClick(ev) {
+    var xy = dmapXY(ev); if (!xy) return;
+    var p = dmap.proj, x = xy[0], y = xy[1], ll = lonLat(xy), lon = ll[0], lat = ll[1];
+    var m = E.matchTaxDistrict(window.OH_AUTHORITIES, window.OH_TD, lon, lat, D), c = E.county(C, st.county);
+    if (!m.county || m.county.toLowerCase() !== c.name.toLowerCase()) { $("dmappick").textContent = "That spot is outside " + cty(c) + ". Click or tap inside the dark outline."; return; }
+    var here = placeAt(ll), at = here ? " (" + here + ")" : "";
+    var d = E.districtFromMatch(D, m);
+    if (!d) {
+      var maybe = E.districtsFromMatch(D, m);
+      if (m.ambiguous && maybe.length > 1) {
+        // several districts with different rates, rollback shares or credits fit this spot: do not guess; narrow the list and ask
+        dmap.only = maybe.map(function (x) { return x.id; }); dmap.onlyCounty = c.name; st.district = null;
+        renderRateMode(); drawDistrictMarker([x, y]);
+        $("dmappick").textContent = "That spot" + at + " could be in any of " + maybe.length + " taxing districts with different rates or credits. Pick yours from the list above; your tax bill names your taxing district and its number.";
+        changed("Pick one of " + maybe.length + " taxing districts."); return;
+      }
+      if (maybe.length === 1) d = maybe[0];
+      else { $("dmappick").textContent = "We could not match that spot" + at + " to a taxing district. Pick it from the list instead."; return; }
+    }
+    dmap.only = null;
+    st.district = d.id; renderRateMode(); drawDistrictMarker([x, y]);
+    $("dmappick").textContent = "Picked" + at + ": taxing district " + title(d.name) + ".";
+    changed("Taxing district: " + title(d.name) + ".");
+  }
+
+  // =========================================================================================================
+  // Step 4: the provision explorer (one provision at a time) and the all-provisions table
+  // =========================================================================================================
+  var SCOPE = { farm: "Yes", business: "Also other businesses", home: "Also homeowners" };
+  // farm series and bars in a neutral blue (accent red is for primary buttons only); the rest grey
+  var TONE = { farm: "#2B5C8A", grey: "#8A8780" };
+  var prov = { id: null, w: 0, phone: false, cmpOpen: false };
+  function buildProvisions() {
+    // one name per provision: the drop-down, the heading and the table all use t.rule (browser review 2026-11-29)
+    $("prov").innerHTML = E.TAX_RULES.map(function (t) { return opt(t.id, t.rule); }).join("");
+    prov.id = E.defaultProvision(P);
+    $("prov").value = prov.id;
+    function onProv() { prov.id = this.value; renderProvision(); $("live").textContent = "Showing: " + E.provisionView(P, prov.id, UI.salesTop).rule.rule + "."; syncFrameHeight(); }
+    $("prov").addEventListener("change", onProv);
+    renderProvision();
+    buildRulesTable();
+  }
+  function chartWidth() {
+    var el = $("provbody"), w = el && el.clientWidth;
+    return Math.max(UI.chartMinW, Math.min(UI.chartMaxW, (w || UI.chartMaxW) - UI.chartInset));
+  }
+  // Wrap text to a width, by an average character width (the SVG has no text measuring here).
+  function wrapText(t, px, fs) {
+    var max = Math.max(UI.wrapMinChars, Math.floor(px / (fs * UI.charW))), words = String(t).split(" "), lines = [], cur = "";
+    words.forEach(function (w) { if ((cur + " " + w).trim().length > max && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim(); });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function svgText(x, y, t, attrs) { return '<text x="' + x + '" y="' + y + '" ' + (attrs || "") + ">" + esc(t) + "</text>"; }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function lineSvg(c, W) {
+    var fs = UI.chartFont, xs = [], ymax = 0;
+    c.series.forEach(function (s) { s.points.forEach(function (p) { if (xs.indexOf(p.x) < 0) xs.push(p.x); if (p.y != null) ymax = Math.max(ymax, p.y); }); });
+    xs.sort(function (a, b) { return a - b; });
+    var ticks = E.niceTicks(ymax, UI.yTicks), top = ticks[ticks.length - 1];
+    var labW = Math.max.apply(null, ticks.map(function (t) { return E.axisLabel(t, c.unit).length; })) * fs * UI.charW + UI.gap;
+    // left: the widest tick label; right: half a year label; top: the axis title line plus half a tick label
+    var L = labW + UI.gap * 2, R = fs * UI.yearChars * UI.charW / 2 + UI.gap, T = fs * 2 + UI.gap * 2, B = fs * 3 + UI.gap * 2, H = UI.chartH, pw = W - L - R, ph = H - T - B;
+    var x0 = xs[0], x1 = xs[xs.length - 1];
+    var pad = UI.dot * 3;   // keep the first and last points off the axis line and the edge
+    function X(x) { return r1(L + pad + (x1 === x0 ? (pw - 2 * pad) / 2 : (x - x0) / (x1 - x0) * (pw - 2 * pad))); }
+    function Y(y) { return r1(T + ph - y / top * ph); }
+    var g = svgText(0, fs, c.yTitle, 'font-size="' + fs + '" fill="#56534D"');
+    ticks.forEach(function (t) {
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="' + (t === 0 ? "#8A8780" : "#E8E4DD") + '" stroke-width="1"></line>';
+      g += svgText(L - UI.gap, Y(t) + fs / 3, E.axisLabel(t, c.unit), 'text-anchor="end" font-size="' + fs + '" fill="#56534D"');
+    });
+    // year labels: as many as fit, always the first and the last
+    var every = Math.max(1, Math.ceil(xs.length * fs * UI.yearChars * UI.charW / pw));
+    xs.forEach(function (x, i) {
+      var last = xs.length - 1;
+      if (i !== last && (i % every || (i && last - i < every))) return;
+      g += '<line x1="' + X(x) + '" x2="' + X(x) + '" y1="' + (T + ph) + '" y2="' + (T + ph + UI.gap) + '" stroke="#8A8780"></line>';
+      g += svgText(X(x), T + ph + UI.gap + fs, String(x), 'text-anchor="middle" font-size="' + fs + '" fill="#56534D"');
+    });
+    g += svgText(L + pw / 2, H - UI.gap, c.xTitle, 'text-anchor="middle" font-size="' + fs + '" fill="#56534D"');
+    c.series.forEach(function (s) {
+      var col = TONE[s.tone], seg = [], d = "";
+      function flush() { if (seg.length > 1) d += "M" + seg.join("L"); seg = []; }
+      s.points.forEach(function (p) { if (p.y == null || p.mark === "minimal") flush(); else seg.push(X(p.x) + "," + Y(p.y)); });
+      flush();
+      if (d) g += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round"></path>';
+      s.points.forEach(function (p) {
+        if (p.y == null) return;
+        var open = p.mark === "minimal";
+        g += '<circle cx="' + X(p.x) + '" cy="' + Y(p.y) + '" r="' + UI.dot + '" fill="' + (open ? "#fff" : col) + '" stroke="' + col + '" stroke-width="1.5"><title>' + esc(p.x + ": " + p.text) + "</title></circle>";
+      });
+    });
+    return { svg: g, h: H };
+  }
+  function barsSvg(c, W) {
+    var fs = UI.chartFont, max = Math.max.apply(null, c.rows.map(function (r) { return r.y; }));
+    // every tick gets a gridline; labels skip ticks where they would not fit across the bar area
+    var valW = UI.barValueW, pw = W - valW, labPx = E.axisLabel(max, c.unit).length * fs * UI.charW + UI.gap * 4;
+    var ticks = E.niceTicks(max, UI.yTicks), top = ticks[ticks.length - 1], y = fs + UI.gap * 2, g = "";
+    var every = Math.max(1, Math.ceil(ticks.length * labPx / pw));
+    g += svgText(0, fs, c.yTitle, 'font-size="' + fs + '" fill="#56534D"');
+    var y0 = y;
+    c.rows.forEach(function (r) {
+      var lines = wrapText((r.farm ? "Farm: " : "") + r.label, W, fs);
+      lines.forEach(function (ln, i) { g += svgText(0, y + fs + i * (fs + 3), ln, 'font-size="' + fs + '" fill="#33302B"' + (r.farm ? ' font-weight="600"' : "")); });
+      y += lines.length * (fs + 3) + 3;
+      var bw = Math.max(1, r.y / top * pw);
+      g += '<rect x="0" y="' + y + '" width="' + r1(bw) + '" height="' + UI.barH + '" fill="' + TONE[r.tone] + '"><title>' + esc(r.label + ": " + r.text) + "</title></rect>";
+      g += svgText(r1(bw + UI.gap), y + UI.barH - 2, r.text, 'font-size="' + fs + '" fill="#33302B"');
+      y += UI.barH + UI.gap * 2;
+    });
+    ticks.forEach(function (t, i) {
+      var x = r1(t / top * pw);
+      g = '<line x1="' + x + '" x2="' + x + '" y1="' + y0 + '" y2="' + y + '" stroke="' + (t === 0 ? "#8A8780" : "#E8E4DD") + '" stroke-width="1"></line>' + g;
+      if (i % every) return;
+      g += svgText(x, y + fs + 2, E.axisLabel(t, c.unit), 'text-anchor="' + (t === 0 ? "start" : t === top ? "end" : "middle") + '" font-size="' + fs + '" fill="#56534D"');
+    });
+    return { svg: g, h: y + fs + UI.gap * 2 };
+  }
+  // Phones get the all-sales-tax comparison as a list (fifteen-plus wrapped bar labels do not read at that width).
+  function cmpListHtml(c) {
+    return '<figure class="chart" id="ch-' + c.key + '-list"><p class="ctitle">' + esc(c.title) + '</p><ol class="cmplist">' +
+      c.rows.map(function (r) { return "<li" + (r.farm ? ' class="farm"' : "") + "><span>" + esc((r.farm ? "Farm: " : "") + r.label) + "</span><span>" + esc(r.text) + "</span></li>"; }).join("") +
+      "</ol><figcaption>" + c.notes.map(function (n) { return "<p>" + esc(n) + "</p>"; }).join("") + "</figcaption></figure>";
+  }
+  function chartHtml(c, k) {
+    if (c.kind === "bars") {
+      // the comparison with every sales-tax provision: closed by default
+      return '<details class="side" id="salescmp"' + (prov.cmpOpen ? " open" : "") + '><summary>Compare with all sales-tax provisions</summary><div class="body">' +
+        (prov.phone ? cmpListHtml(c) : chartFigure(c, k)) + "</div></details>";
+    }
+    return chartFigure(c, k);
+  }
+  function chartFigure(c, k) {
+    var W = chartWidth(), body = c.kind === "bars" ? barsSvg(c, W) : lineSvg(c, W), id = "ch-" + c.key + "-" + k;
+    var key = c.kind === "line" && c.series.length > 1 ? '<p class="ckey">' + c.series.map(function (s) { return '<span><i style="background:' + TONE[s.tone] + '"></i>' + esc(s.label) + "</span>"; }).join("") + "</p>" : "";
+    var tbl = '<details><summary>Show the table</summary><div class="tw"><table><caption>' + esc(c.table.caption) + "</caption><thead><tr>" +
+      c.table.head.map(function (h, i) { return '<th scope="col"' + (i && i < 3 ? ' class="n"' : "") + ">" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      c.table.rows.map(function (r) { return "<tr>" + r.map(function (v, i) { return i ? '<td class="' + (i < 3 ? "n" : "") + '">' + esc(v) + "</td>" : '<th scope="row">' + esc(v) + "</th>"; }).join("") + "</tr>"; }).join("") +
+      "</tbody></table></div></details>";
+    return '<figure class="chart" id="' + id + '"><p class="ctitle" id="' + id + '-h">' + esc(c.title) + "</p>" + key +
+      '<svg viewBox="0 0 ' + W + " " + body.h + '" width="' + W + '" height="' + body.h + '" role="img" aria-labelledby="' + id + "-t " + id + '-d"><title id="' + id + '-t">' + esc(c.title) + '</title><desc id="' + id + '-d">' + esc(c.desc) + "</desc>" + body.svg + "</svg>" +
+      "<figcaption>" + c.notes.map(function (n) { return "<p>" + esc(n) + "</p>"; }).join("") + "</figcaption>" + tbl + "</figure>";
+  }
+  function renderProvision() {
+    var v = E.provisionView(P, prov.id, UI.salesTop), t = v.rule;
+    prov.w = chartWidth(); prov.phone = isPhone();
+    var dl = [["What it does", t.does], ["Who qualifies", t.who], ["Applies to", v.scope], ["The law", t.law]].filter(function (x) { return x[1]; });
+    // step 4's CAUV chart is in taxable value; step 2 gives full value. Say so on the chart.
+    if (t.chart === "cauv") v.charts.forEach(function (c) { if (c.key === "cauv") c.notes.push("Taxable value is " + E.pct(F.assessment_ratio, 0) + " of full value. Step 2 gives the same land at full value: " + E.usdBig(SW.cauv_100) + " at CAUV and " + (SW.market_100 != null ? E.usdBig(SW.market_100) : "not published") + " at market value, tax year " + SW.tax_year + "."); });
+    $("provbody").innerHTML = "<h3>" + esc(t.rule) + "</h3>" +
+      '<dl class="provdl">' + dl.map(function (x) { return "<dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl>" +
+      (v.none ? '<p class="nochart" id="provnone">' + esc(v.none) + "</p>" : "") +
+      (t.chart === "ter" ? '<p class="provcaveat" id="provcaveat">These are the state\'s estimates of revenue not collected statewide. They are not payments to farms, not one farm\'s savings, and not the revenue the state would collect without the provision.</p>' : "") +
+      v.charts.map(chartHtml).join("") +
+      '<p class="srcline">Source: ' + esc(v.source) + ".</p>";
+    var d = $("salescmp");
+    if (d) d.addEventListener("toggle", function () { prov.cmpOpen = !!this.open; syncFrameHeight(); });
+  }
+  var VALHEAD = "State's yearly estimate of revenue not collected (unless noted)";
+  function buildRulesTable() {
+    var rows = E.TAX_RULES.map(function (t) {
+      var val;
+      if (t.fy) val = Object.keys(t.fy).map(function (y) { return E.usdMillions(t.fy[y]) + " (fiscal year " + y + ")"; }).join("; ");
+      else if (t.id === "cauv") {
+        val = SW.market_100 != null
+          ? E.usdBig(SW.market_100 - SW.cauv_100) + " below market value, tax year " + SW.tax_year + ". Difference in value (full value), not tax saved (" + E.usdBig(SW.market_taxable - SW.cauv_taxable) + " in taxable value)."
+          : "Enrolled land at its farming value: " + E.usdBig(SW.cauv_100) + " at full value, tax year " + SW.tax_year + ". A value, not tax saved.";
+      } else if (t.id === "rollback") val = E.usdBig(SW.rollback) + " paid by the state on farm property, tax year " + SW.tax_year + " (about " + E.pct(SW.rollback_share, 1) + " of the farm tax charged). A state payment to local governments, not revenue the state forgoes.";
+      else val = t.text;
+      return "<tr><th scope=\"row\">" + esc(t.rule) + "</th><td data-label=\"Farm-specific?\">" + esc(t.appliesShort || SCOPE[t.scope] || "") + "</td><td data-label=\"What it does\">" + esc(t.does) + "</td><td data-label=\"" + VALHEAD + "\">" + esc(val) + "</td><td data-label=\"Source\">" + esc(t.source + (t.law && t.law !== t.source ? "; " + t.law : "")) + "</td></tr>";
+    }).join("");
+    $("rulestablewrap").innerHTML = "<table><caption>Selected Ohio tax provisions that apply to agriculture. Some apply only to agriculture; others also apply to other businesses or homeowners. Yearly figures are the state's estimates of revenue not collected, in the state General Revenue Fund, unless noted.</caption><thead><tr>" +
+      ["Provision", "Farm-specific?", "What it does", VALHEAD, "Source"].map(function (h) { return '<th scope="col">' + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+
+  // =========================================================================================================
+  // How we calculate this
+  // =========================================================================================================
+  function flaggedLine() {
+    var fl = C.counties.filter(function (c) { return c.flag_rate || c.flag_share; });
+    if (!fl.length) return "";
+    return "A few counties' reported totals fail a consistency check (" + fl.map(function (c) { return c.name; }).join(", ") + "). Where the rate is off, we use the average of the county's taxing-district farm rates, weighted by farm value; where the reported CAUV value is off, we use ODT's report of CAUV values for the land share. Each is logged in our audit file.";
+  }
+  // Verified against R.C. 319.303, H.B. 186 Sections 3-5 and LSC's final analysis (source notes, 2026-11-30).
+  function iccHow() {
+    var ids = Object.keys(D.districts), hit = ids.filter(function (id) { return +D.districts[id][4] > 0; }).length;
+    var red = {}; Object.keys(D.school_reductions || {}).forEach(function (id) { var x = E.schoolReduction(D, id); var cn = +id.split("-")[0], co = C.counties.filter(function (c) { return c.number === cn; })[0]; red[x.unit + (co ? " (" + co.name + " County)" : "")] = true; });
+    var redNames = Object.keys(red);
+    // R.C. 319.303(A)(1)(c): the floor test; (A)(1)(d): the look-back; (A)(3) and (F): district reductions.
+    return "From tax year " + CUR_TY + ", R.C. 319.303 (H.B. 186) gives a credit on school district and joint vocational school district (career center) taxes. A district qualifies if, in the county's latest reappraisal or update year, its tax on homes and farmland was held up by the reduction-factor floor (R.C. 319.301(E): 20 mills, 2 for a career center), or its rate for operating costs, counting only levies subject to that floor, was under 20 mills (2 for a career center) (R.C. 319.303(A)(1)(c)), and that tax grew faster than inflation, measured by the federal GDP price index over three years. " +
+      "It covers homes and farmland (Class I property, not ponds or lakes) that the district taxed in the tax year of the county's immediately preceding reappraisal or update (R.C. 319.303(A)(1)(d)); for tax year " + CUR_TY + " in counties last reappraised or updated in " + (CUR_TY - 2) + " or " + (CUR_TY - 1) + ", the state applied the test as of that year (H.B. 186, Section 4). The estimate assumes the land qualifies. It shows on bills as the \u201cInflation Cap Credit\u201d and lowers what the school district collects; for districts in counties last reappraised or updated in " + (CUR_TY - 2) + " or " + (CUR_TY - 1) + ", the state pays a temporary make-up so their collections do not fall below tax year " + (CUR_TY - 1) + "'s (H.B. 186, Section 5: payments in August " + NEXT_TY + " and, for counties last reappraised or updated in " + (CUR_TY - 1) + ", August " + (NEXT_TY + 1) + "). " +
+      "The Ohio Department of Taxation certified a credit factor for each school district and career center in each county; " + E.num(hit) + " of the " + E.num(ids.length) + " taxing districts in our list include one with a factor above zero. " +
+      "The estimate includes the credit: each factor times that school district's or career center's tax on the land (after reduction factors, before the rollback). The rollback and the credit are both figured on that same tax (R.C. 319.302(C); R.C. 319.303(A)(3)), so each is subtracted in full. With the county average rate, the credit is the county's average for farmland: its taxing districts' credits weighted by each district's tax on its enrolled land, so the share times the county tax gives the expected credit. " +
+      "The law measures the tax before any levy cut a school district or the county budget commission makes, and lowers the credit by the amount of such a cut (R.C. 319.303(A)(3), (F)). The state's rate file we use also shows levies before such cuts, so the credit is reproduced as the state computed it" + (redNames.length ? "; for tax year " + CUR_TY + " the cuts were in " + redNames.join(", ") + ", where a real bill's tax is lower than this estimate's and the page says so. " : ". ") +
+      "A county keeps its credit factors for its reappraisal or update year and the next two; for tax year " + CUR_TY + ", counties last reappraised or updated in " + (CUR_TY - 2) + " get the credit that year only and " + (CUR_TY - 1) + " counties for " + CUR_TY + " and " + NEXT_TY + " (H.B. 186, Section 4). A factor can also change in any year if the school district or the budget commission cuts a levy (R.C. 319.303(F)). So the tax year " + NEXT_TY + " estimate includes it at the " + CUR_TY + " factors where the latest reappraisal or update was " + (CUR_TY - 1) + " or " + CUR_TY + ", and leaves it out in counties refigured in " + NEXT_TY + ", whose credit is not known yet. " +
+      "On a real bill the whole " + CUR_TY + " credit appears on the second-half payment. The county averages in steps 2 and 3 come from the state's county tax report (tax charged less reductions), which has no line for the credit, so they are before it.";
+  }
+  // The symbol box (02_code/1u2-cauv-soil-symbols.R; plan 09_quality_reports/plans/2026-11-30_cauv-soil-symbol-lookup.md).
+  function symbolsHow() {
+    var top = E.maxTableSlope(S);
+    return "The symbol box in the detailed estimate matches the map symbols on an auditor's CAUV list to rows of ODT's soil table. The symbols and map-unit names come from the USDA Natural Resources Conservation Service's soil surveys (SSURGO, through its Soil Data Access service, pulled " + E.SYMBOLS.pulled + "), one survey per county; the same symbol can mean different soils in different counties. " +
+      "Each map unit's name gives the soil series, surface texture, slope range and erosion. We match those to ODT's table the way ODT Bulletin 26 describes: series, texture, slope and erosion (\u201ceroded\u201d is moderate, \u201cseverely eroded\u201d is severe), with drainage only to choose between rows that differ by it. Where the name states no erosion, we use the survey's erosion class for the soil if it gives one, and otherwise slight. Flooding, substratum and similar phases pick ODT's matching row where it lists one. " +
+      "Where ODT has no exact row, the box uses the closest one and says why: a texture with a rock-fragment modifier that ODT lacks (very gravelly loam, say) takes the same kind of modifier on the same texture first (gravelly loam), then the plain texture. ODT's table stops at " + top + "% slope, so steeper soils use the table's steepest row for that soil. A mix of soils (a complex) with no row of its own is valued, on this page, at its first-named soil that ODT lists, and a map unit that is partly urban land at its soil part; these are this page's approximations, and your auditor may value such soils differently. Where two rows fit about equally well, the box starts on the first and marks the soil \u201cneeds your pick\u201d until you pick. " +
+      "The box reads one soil per line: the map symbol and the acres. A $ amount, a percent and a slope range are never read as acres, and a number with a thousands comma is one number. If the pasted rows start with a header that has an Acres column, that column gives the acres on every line; without one, a line with more than one number uses the first after the symbol and asks you to check it. Lines it cannot read are listed. " +
+      "Water, pits, urban land and similar map units are left out of the soil mix and the acres. When the pasted rows name a land type, the cropland rows set the soil mix, since the calculator gives every use the same mix; rows with no land type count as cropland, and a list with no cropland rows uses its woodland (or pasture) rows. Acres the box cannot match are valued at the average of the matched soils, and the page says how many. " +
+      "Caveats: the symbols are today's soil surveys, and an auditor's list may use symbols from an older survey, which the box will not find or may read as a different soil. A match is our reading of the survey, not the auditor's record; check that each soil name matches your auditor's CAUV worksheet.";
+  }
+  function buildHow() {
+    var odt = F.table_years["2026"].cap_rate, defs = C.meta.definitions;
+    var paras = [
+      ["What the estimate does", "Your farm's value is each acre's CAUV value times your acres by use. The detailed estimate takes each soil's value from ODT's soil table, weighted by your soil shares; the quick estimate takes the average value of the soils in a productivity-rating band. Taxable value is " + E.pct(F.assessment_ratio, 0) + " of that. The tax is taxable value times the rate in mills (dollars per thousand), less the state-paid rollback and, where it applies, the Inflation Cap Credit (H.B. 186; see below)."],
+      ["Soil values", "ODT's per-soil CAUV tables for " + Object.keys(S.values).join(", ") + " (" + E.num(S.rows.length) + " soils). The page reads each value from ODT's table; it does not recompute it. Matching rule: " + S.meta.match_rule + ". The quick estimate uses ODT's summary of values by productivity index for the same table year; it starts on the band whose average cropland value is closest to the illustrative farm's soil mix. Erosion and drainage codes are spelled out as ODT's explanation of the values and Bulletin 26 define them. Texture codes are spelled out with the USDA's standard soil-survey abbreviations (for example SICL, silty clay loam); codes with a rock-fragment modifier, such as GR-L, are shown as ODT prints them."],
+      ["Soil map symbols", symbolsHow()],
+      ["Which year's values", "Each county uses the table from its latest reappraisal or update year (ODT's reappraisal schedules). " + defs.table_year + "."],
+      ["County rate", "County average farm rate = " + defs.effective_rate_mills + ". Rollback share = " + defs.rollback_share + ". Source: " + C.meta.sources.tax + ". Statewide this comes to " + E.fixed(SW.rate_mills, 2) + " mills. " +
+        "ODT's statewide farm rate (" + E.fixed(odt.ag_effective_rate_mills, 2) + " mills) appears to be a simple average of district rates; ours (" + E.fixed(SW.rate_mills, 2) + ") is total tax ÷ total value. The page uses the county figures. " +
+        flaggedLine()],
+      ["Taxing-district rate", D.meta.source + ". The rate is the district's effective Class I rate (homes and farmland). Rollback share: " + D.meta.rollback_share + "."],
+      ["Inflation Cap Credit (H.B. 186)", iccHow()],
+      ["County table", "Enrolled acres and CAUV values: " + C.meta.sources.cauv + ". Farm tax: " + C.meta.sources.tax + ". Farmland acres: " + C.meta.sources.land_in_farms + ". Tax per enrolled acre = " + defs.per_cauv_acre + ". Land only = " + defs.cauv_land_tax_per_acre + ". The per-acre measures do not cover exactly the same land: the tax is the agricultural class in the abstract, CAUV acres count enrolled land on parcels of any class, and farmland acres come from the Census of Agriculture. The rest of farm property value = " + defs.buildings_homes_and_land_not_in_cauv + "."],
+      ["Rules and law", "Who qualifies: ODT Bulletin 26; R.C. 5713.30. Recoupment: R.C. 5713.34 and ODT Bulletin 26; energy facilities: R.C. 5713.34(A)(3). Homes, homesites and buildings at market: OAC 5703-25-34(I). Rollback: R.C. 319.302. Conservation land: ODT's explanation of the values, section J, and ODT Bulletin 26. Soils rated " + F.table_years["2026"].floors.low_pi_max + " or less: ODT's explanation of the values, section B. Farm machinery: R.C. 5701.08. Other tax provisions: ODT Tax Expenditure Report, fiscal years 2026-27, item by item as cited."],
+      ["Other tax provisions over time", "The state's estimates come from " + P.meta.ter_editions.length + " editions of ODT's Tax Expenditure Report (" + P.meta.ter_editions.map(function (e) { return "fiscal years " + e.replace(/^FY/, ""); }).join(", ") + "); the fiscal years 2020-21 edition could not be obtained, and its years come from the next edition. Each edition estimates four fiscal years; for each year the chart uses the latest edition that reports it, and the table under each chart names the edition and page. Item numbers and names change between editions; we match them by statute and description and log every match. Through fiscal years 2018-19 the farm-inputs item also covered mining, so the chart shows it as a separate line. Values are in nominal dollars. CAUV values: " + P.meta.cauv_source + ", tax years " + P.cauv_market.map(function (r) { return r.ty; }).join(", ") + ". Rollback: " + P.meta.rollback_source + "."],
+      ["Why lower farm values shift tax", "Many voted levies collect a set dollar amount: reduction factors hold a voted levy's collections from existing property steady, and they are figured separately for Class I (homes and farms) and Class II (commercial and industrial). So when farmland is valued lower, part of the tax on those levies moves to other Class I property, mostly homes (including farm homes and buildings); fixed-sum levies, such as bond levies, spread it over all property. School operating levies held at the 20-mill floor work differently, as does inside (unvoted) millage: lower farm values there mean less revenue rather than a shift. CAUV's effect lies between full shifting and lost revenue, and is not a simple product of value and rate."],
+      ["What this does not include", "Special assessments, ditch charges and other fees; whether a parcel qualifies; the credits on a farm home; and any change in tax rates when values change. The default farm is illustrative and its soil mix is assumed, not measured. The calculator applies one soil mix to every use, a simplification: auditors value the soils under each use separately."]
+    ];
+    paras.push(["Funding", $("fundingtext").textContent]);
+    $("howbody").innerHTML = paras.map(function (p) { return "<h3>" + esc(p[0]) + "</h3><p>" + esc(p[1]) + "</p>"; }).join("");
+  }
+
+  // =========================================================================================================
+  // Step 5, the address, and printing
+  // =========================================================================================================
+  function farmQuery() { return E.toQuery(st); }
+  function baseUrl() { return String(location.href || "").split(/[?#]/)[0]; }
+  function shareUrl() { return baseUrl() + "?" + farmQuery() + (curStep !== FARM_STEP ? "&st=" + FARM_STEP : ""); }
+  function stepFromQuery(qs, has) { var m = /(?:^|[?&])st=(\d+)(?:&|$)/.exec(qs || ""); return m && +m[1] >= 1 && +m[1] <= NSTEPS ? +m[1] : (has ? FARM_STEP : 1); }
+  function addrQuery() {
+    var q = farmQuery();
+    if (!STEPMODE) return q + "&view=full";
+    return q + (curStep !== FARM_STEP ? "&st=" + curStep : "");
+  }
+  function syncAddress() {
+    if (EMBEDDED || !ready) return;
+    try { history.replaceState(null, "", "?" + addrQuery() + (location.hash || "")); } catch (e) { /* file:// */ }
+  }
+  function copyLink(msgId) {
+    var url = shareUrl(), msg = $(msgId || "copymsg"), five = !msgId || msgId === "copymsg";
+    function done(ok) { msg.textContent = ok ? "Link copied." : "Copy this link: " + url; if (!ok && five) { $("copyfield").hidden = false; $("copyfield").value = url; } }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    } catch (e) { done(false); }
+  }
+  function downloadCsv() {
+    var csv = E.countyCsv(C);
+    try {
+      var blob = new Blob([csv], { type: "text/csv" }), a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "farm_property_tax_by_county_ty" + C.meta.tax_year + ".csv";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      $("copymsg").textContent = "County table downloaded.";
+    } catch (e) { $("copymsg").textContent = "The download did not start in this browser."; }
+  }
+  function fillPrintSummary() {
+    var r = lastEst, c = E.county(C, st.county), h = "<h2>Farmland taxes in Ohio: your farm</h2>";
+    // the estimate and "not your tax bill" at the top, where a reader of the printout sees them first
+    if (r && r.ok) {
+      h += '<p class="pfig">' + esc((+r.ty === NEXT_TY ? "Illustrative estimate for the land only: " : "Estimate for the land only: ") + E.usd(r.net) + " a year (" + E.usd(r.netPerAcre, 2) + " an acre).") + "</p>";
+      h += '<p class="pnot"><strong>Not your tax bill.</strong> ' + esc("This estimates the tax on the farmland only. Your bill also covers your house, barns and bins, and may include special assessments. Your county auditor's records are the source of record.") + "</p>";
+      var icc = E.iccNote(D, C, r, NEXT_TY);
+      if (icc) h += '<p class="pnot">' + esc(icc.text) + "</p>";
+    }
+    h += "<p>" + esc(cty(c) + ", tax year " + st.ty + ". Cropland " + E.acresText(st.acres.crop) + ", woodland " + E.acresText(st.acres.wood) + ", pasture " + E.acresText(st.acres.past) + ", conservation " + E.acresText(st.acres.cons) + " acres.") + "</p>";
+    if (st.soilMode === "pi") h += "<p>" + esc("Quick estimate: soil productivity rating " + E.piChoiceLabel(E.piChoice(st.pi)) + ".") + "</p>";
+    else {
+      h += "<ul>" + st.soils.map(function (s) { return "<li>" + esc(E.soilLabel(s) + ": " + E.fixed(+s.share || 0, s.share % 1 ? 1 : 0) + "% of the enrolled land" + (s.sym ? " (map symbol " + s.sym + (s.pick ? "; needs your pick" : "") + ")" : "")) + "</li>"; }).join("") + "</ul>";
+      var sl = [symUnmatchedLine(), pickLine(symNeedsPick())].filter(function (x) { return x; });
+      if (sl.length) h += '<p class="pnot">' + esc(sl.join(" ")) + "</p>";
+    }
+    if (+st.ty === NEXT_TY) h += "<p><strong>" + esc(ty26Label()) + "</strong></p>";
+    h += r && r.ok ? $("farmtablewrap").innerHTML : "<p>" + esc("No estimate yet. To finish this farm: " + fixList(r || { issues: [] })) + "</p>";
+    h += "<p>" + esc($("compare").textContent || "") + "</p>";
+    h += '<p class="note">' + esc("This farm: " + shareUrl()) + "</p>";
+    h += '<p class="note">For educational use. This estimates taxes from published formulas and averages. It is not tax, legal or financial advice. Questions about a specific parcel go to the county auditor.</p>';
+    $("printsum").innerHTML = h;
+  }
+  // One line saying which farm the link and the summary are for (browser review 2026-11-29).
+  function recapText() {
+    var r = lastEst, c = E.county(C, st.county); if (!c) return "";
+    var a = st.acres, parts = [["cropland", a.crop], ["woodland", a.wood], ["pasture", a.past], ["conservation land", a.cons]].filter(function (x) { return +x[1] > 0; })
+      .map(function (x) { return E.acresText(x[1]) + " " + x[0]; });
+    var soil = st.soilMode === "pi" ? "quick estimate, soil rating " + E.piChoiceLabel(E.piChoice(st.pi)) : "detailed estimate, " + st.soils.length + (st.soils.length === 1 ? " soil" : " soils");
+    var rate = st.rateMode === "district" ? (r && r.ok && r.rate.district ? "taxing district " + title(r.rate.district.name) : "taxing district not picked yet") : "county average rate";
+    return "This link and summary are for: " + cty(c) + ", " + E.acresText(totalAcres(a)) + " acres (" + (parts.join(", ") || "none") + "), tax year " + st.ty + ", " + soil + ", " + rate + ". " +
+      (r && r.ok ? (+r.ty === NEXT_TY ? "Illustrative estimate" : "Estimate") + " for the land only: " + E.usd(r.net) + " a year." : "No estimate yet: " + fixList(r || { issues: [] }));
+  }
+  function printSummary() {
+    fillPrintSummary(); setClass(document.body, "printsum", true);
+    try { window.print(); } catch (e) { /* no print */ }
+  }
+
+  // ---- step flow (as ohio_tax_model.html) ---------------------------------------------------------------------
+  function stepHeading(n) { return $("h-s" + n); }
+  function showStep(n, how) {
+    curStep = n;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (el) {
+      if (el) setClass(el, "stepoff", String(el.getAttribute("data-step")).split(" ").indexOf(String(n)) < 0);
+    });
+    // aria-current goes on the button (the styled element), not the list item
+    for (var i = 1; i <= NSTEPS; i++) {
+      var b = $("go-" + i); if (!b) continue;
+      if (i === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    }
+    // phones: scroll the pill row sideways so the current pill shows (no vertical jump)
+    centerPill(n);
+    $("stepnow").textContent = "Step " + n + " of " + NSTEPS + ": " + STEP_NAMES[n - 1];
+    $("stepback").hidden = n === 1;
+    $("gofarm").hidden = n !== 1;
+    // Back to the overview keeps the farm: nothing is reset
+    $("stepnext").textContent = n === 1 ? "Get started" : n === NSTEPS ? "Back to the overview" : "Next: " + STEP_NAMES[n];
+    // one primary (red) button per screen: on the last step that is "Copy a link to this farm"
+    setClass($("stepnext"), "primary", n !== NSTEPS);
+    // step 4's charts were drawn while hidden (no width); redraw at the real width once shown
+    if (n === 4 && chartWidth() !== prov.w) renderProvision();
+    // the full footer (with the funding statement) on the overview only; elsewhere the short notice
+    $("aboutfull").hidden = n !== 1; $("aboutshort").hidden = n === 1;
+    if (how === "init") return;
+    if (!EMBEDDED) {
+      var url = "?" + addrQuery() + (location.hash || "");
+      try { if (how === "push" && history.pushState) history.pushState(null, "", url); else history.replaceState(null, "", url); } catch (e) { /* file:// */ }
+    }
+    $("live").textContent = $("stepnow").textContent + ".";
+    var h = stepHeading(n);
+    if (h) { try { h.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    var nav = $("stepnav"); if (nav && nav.scrollIntoView) { try { nav.scrollIntoView({ block: "start" }); } catch (e) { /* ignore */ } }
+    try { parent.postMessage({ type: "farmtax-step", step: n }, "*"); } catch (e) { /* no parent */ }
+    syncFrameHeight();
+  }
+  // Phones: scroll the pill row sideways (only the row, never the page) so the current pill is in view. Measured from
+  // the rectangles, since the buttons' offsetParent is not the row; run again after fonts load (a link opened on step 4 or 5).
+  function centerPill(n) {
+    var ol = $("stepol"), cb = $("go-" + (n || curStep));
+    if (!ol || !cb || !ol.clientWidth || !cb.getBoundingClientRect || !ol.getBoundingClientRect) return;
+    try { var a = cb.getBoundingClientRect(), o = ol.getBoundingClientRect(); ol.scrollLeft = Math.max(0, ol.scrollLeft + (a.left - o.left) - (ol.clientWidth - a.width) / 2); } catch (e) { /* ignore */ }
+  }
+  function goStep(n) { showStep(Math.max(1, Math.min(NSTEPS, n)), "push"); }
+  function initSteps(first) {
+    if (!STEPMODE) { $("stepview").hidden = false; $("stepviewlink").href = "?" + farmQuery(); return; }
+    setClass(document.body, "stepmode", true);
+    $("stepnav").hidden = false; $("stepfoot").hidden = false;
+    $("stepol").innerHTML = STEP_NAMES.map(function (nm, i) { return '<li><button type="button" id="go-' + (i + 1) + '" data-go="' + (i + 1) + '">' + (i + 1) + ". " + esc(nm) + "</button></li>"; }).join("");
+    $("stepol").addEventListener("click", function (ev) { var g = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-go"); if (g) goStep(+g); });
+    $("stepback").addEventListener("click", function () { goStep(curStep - 1); });
+    $("stepnext").addEventListener("click", function () { goStep(curStep === NSTEPS ? 1 : curStep + 1); });
+    $("gofarm").addEventListener("click", function () { goStep(FARM_STEP); });
+    $("aboutlink").addEventListener("click", function (ev) {
+      if (ev.preventDefault) ev.preventDefault();
+      goStep(1);
+      var a = $("about"); if (a && a.scrollIntoView) { try { a.scrollIntoView({ block: "start" }); } catch (e) { /* ignore */ } }
+    });
+    $("allview").addEventListener("click", function () { this.href = "?" + farmQuery() + "&view=full"; });
+    // The step comes from the entry's own address: a farm link with no st= is the farm step, a bare address is step 1.
+    // The farm itself is not restored: farm edits replace the current entry, so an older entry would undo them.
+    window.addEventListener("popstate", function () { showStep(stepFromQuery(location.search, E.fromQuery(DATA, location.search).has), "pop"); });
+    showStep(first, "init");
+    // Write the first entry's step and farm into the address, so Back to it lands on this step.
+    if (!EMBEDDED) { try { history.replaceState(null, "", "?" + addrQuery() + (location.hash || "")); } catch (e) { /* file:// */ } }
+  }
+  function syncFrameHeight() {
+    if (!EMBEDDED) return;
+    var h = $("wrap").offsetHeight + UI.frameSlack;
+    try { var f = window.frameElement; if (f) f.style.height = h + "px"; } catch (e) { /* cross-origin */ }
+    try { parent.postMessage({ type: "farmtax-height", height: h }, "*"); } catch (e) { /* no parent */ }
+  }
+
+  // ---- one place every change goes through --------------------------------------------------------------------
+  // The farm's county changes only here (step 3's select) or from a link's c=. The CAUV step's map then shows it too;
+  // the map and its select never change the farm.
+  function setCounty(name) {
+    var c = E.county(C, name); if (!c) return;
+    st.county = c.name; ui.browse = c.name;
+    renderRateMode(); symCountyLine();
+    changed(null);
+  }
+  function changed(msg) {
+    var r = renderEstimate();
+    renderCauv();
+    $("printurl").textContent = shareUrl();
+    $("s5-recap").textContent = recapText();
+    syncAddress(); syncFrameHeight();
+    if (!ready) return;
+    if (liveTimer) clearTimeout(liveTimer);
+    var say = (msg ? msg + " " : "") + (r.ok ? "Estimated tax on the land: " + E.usd(r.net) + " a year." : (r.issues[0] ? r.issues[0].message : ""));
+    liveTimer = setTimeout(function () { $("live").textContent = say; }, msg ? 0 : UI.liveDelay);
+  }
+
+  // ---- init ------------------------------------------------------------------------------------------------------
+  setClass(document.body, EMBEDDED ? "embedded" : "standalone", true);
+  var q = location.search || "", fq = E.fromQuery(DATA, q);   // a link with no sm= and no so= opens on the quick estimate
+  st = fq.state; ui.browse = st.county;
+  if (fq.issues.length) { $("linknote").innerHTML = fq.issues.map(function (m) { return '<p style="margin:0 0 4px">' + esc(m) + "</p>"; }).join(""); $("linknote").hidden = false; }
+  buildOverview(); buildCauv(); buildFarm(); buildSymbols(); buildProvisions(); buildFormula(); buildHow();
+  $("copylink").addEventListener("click", function () { copyLink("copymsg"); });
+  $("copylink3").addEventListener("click", function () { copyLink("copymsg3"); });
+  $("printsum3").addEventListener("click", printSummary);
+  initRadios();
+  $("download").addEventListener("click", downloadCsv);
+  $("printsumbtn").addEventListener("click", printSummary);
+  window.addEventListener("beforeprint", function () { if (!/\bprintsum\b/.test(document.body.className || "")) fillPrintSummary(); });
+  window.addEventListener("afterprint", function () { setClass(document.body, "printsum", false); });
+  syncInputs();
+  lastEst = E.estimate(DATA, st);
+  renderSoilRows(null);
+  changed(null);
+  initSteps(stepFromQuery(q, fq.has));
+  if (st.soilMode === "list") loadSymbols(null);
+  ready = true;
+  if (typeof window.ResizeObserver === "function") new window.ResizeObserver(syncFrameHeight).observe($("wrap"));
+  window.addEventListener("load", function () { syncFrameHeight(); if (STEPMODE) centerPill(curStep); if (chartWidth() !== prov.w) renderProvision(); });
+  // charts are drawn at the real pixel width; redraw when it changes
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (chartWidth() !== prov.w || isPhone() !== prov.phone) { renderProvision(); syncFrameHeight(); } }, UI.resizeDelay);
+  });
+})();
+</script>
+</body>
+</html>

@@ -189,10 +189,10 @@ layout: default
       });
       window.addEventListener('resize', resize);
     });
-    // The Ohio Tax Model's step-by-step view posts {type: 'ohtm-step'} when the reader changes steps; bring the frame's top back into view.
+    // The Ohio Tax Model and Farmland Taxes step-by-step views post {type: 'ohtm-step'} / {type: 'farmtax-step'} when the reader changes steps; bring the frame's top back into view.
     window.addEventListener('message', function (ev) {
       var d = ev.data;
-      if (!d || d.type !== 'ohtm-step') return;
+      if (!d || (d.type !== 'ohtm-step' && d.type !== 'farmtax-step')) return;
       document.querySelectorAll('iframe[data-autoresize]').forEach(function (frame) {
         if (frame.contentWindow !== ev.source) return;
         var top = frame.getBoundingClientRect().top;
