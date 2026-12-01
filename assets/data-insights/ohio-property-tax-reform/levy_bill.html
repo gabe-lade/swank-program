@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Your Ohio property tax bill, levy by levy</title>
+
+<!-- Click (or tap) anywhere in Ohio: the spot is matched to its Ohio Department of Taxation taxing district, and the page
+     lists every levy on the tax year 2025 bill with what it is for, its voted and effective rate, and the dollars on a
+     value the reader enters, then the state credits, what the reader pays, and what the governments collect.
+     It replaces property_tax_bill.html (the flat-10% estimator).
+     Map, lookup and panel behavior are carried over from that page. Bill arithmetic lives in js/levy_engine.js
+     (window.LEVYE) and mirrors compute_bill() in 02_code/functions/levy_bill.R.
+     Data (built by 02_code/7f-tool-levy-export.R; the research repo owns the bundles, the site repo owns this html):
+       data/levy_bill.js          (window.OH_LEVY_BILL: levy dictionary, districts, credits, td_index)
+       data/authority_layers.js   (window.OH_AUTHORITIES: map polygons)
+       data/taxing_districts.js   (window.OH_TD: map spot -> district lookup)
+     Every local script carries ?v= (ASSET_V below; the tests check they agree) and loads with defer, so the inline script
+     below waits for DOMContentLoaded. The page finds data/ and js/ relative to itself. Works from file://.
+     Test-only query parameters (they skip the map click):
+       ?td=25-00180      ODT taxing district id (county number, dash, district number)
+       &type=owner       owner | rental | farm | commercial
+       &v=494400         appraised value (for farm: TAXABLE value from the auditor's card)
+       &hs=1             tick the homestead exemption (owner-occupied homes only)
+     e.g. levy_bill.html?td=25-00180&v=494400&type=owner
+     When framed, the page sets its frame's height (same-origin) and also posts {type: "levybill-height", height} to its
+     parent as a fallback; nothing in the site layout listens for the message yet. -->
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script src="data/authority_layers.js?v=2026-12-01d" defer></script>
+<script src="data/taxing_districts.js?v=2026-12-01d" defer></script>
+<script src="data/levy_bill.js?v=2026-12-01d" defer></script>
+<script src="js/levy_engine.js?v=2026-12-01d" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #BB0000; --ink: #1A1A19; --ink-strong: #33302B; --ink-2: #56534D; --ink-3: #6C6A64;
+    --bg: #FBFAF8; --panel: #F7F4EE; --line: #E5E2DC; --row: #F2EFE9; --ctl: #8A8780;
+    --f-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-head: 'Source Serif 4', Georgia, serif;
+    --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--f-body); color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); } a:hover { color: #9a0000; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .skip { position: absolute; left: 8px; top: -60px; z-index: 1000; background: #fff; color: var(--accent); padding: 8px 12px; border: 2px solid var(--accent); border-radius: 6px; font-weight: 600; }
+  .skip:focus { top: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+  /* ---- top row: map beside the input panel (stacked under 720px) ---- */
+  .lb-top { display: flex; align-items: stretch; height: 560px; border-bottom: 1px solid var(--line); }
+  .lb-map { flex: 1 1 auto; min-width: 0; position: relative; }
+  #map { position: absolute; inset: 0; }
+  #map:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .lb-maphint { position: absolute; left: 8px; bottom: 26px; z-index: 450; pointer-events: none; background: rgba(255,255,255,0.92); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12.5px; color: var(--ink-2); max-width: calc(100% - 16px); }
+  .lb-cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; z-index: 450; pointer-events: none; }
+  .lb-cross::before, .lb-cross::after { content: ''; position: absolute; background: #1A1A19; box-shadow: 0 0 0 1px rgba(255,255,255,0.85); }
+  .lb-cross::before { left: 12px; top: 0; width: 2px; height: 26px; }
+  .lb-cross::after { top: 12px; left: 0; height: 2px; width: 26px; }
+  .lb-panel { flex: 0 0 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .lb-panel-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--row); }
+  .lb-kicker { font-family: var(--f-mono); font-size: 12px; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin: 0; line-height: 1.35; }
+  .lb-body { padding: 8px 16px 14px; overflow-y: auto; flex: 1; min-height: 0; }
+  .lb-hint { font-size: 13px; color: var(--ink-3); margin: 6px 0 8px; line-height: 1.45; }
+  .loc { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin: 4px 0 2px; min-height: 14px; }
+  .dname { font-family: var(--f-head); font-size: 17px; font-weight: 600; color: var(--ink-strong); margin: 0 0 4px; line-height: 1.3; }
+  .dname.empty { color: var(--ink-3); font-weight: 400; font-style: italic; font-size: 14px; }
+  .dnote { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); margin: 0 0 8px; }
+  .dnote:empty { display: none; }
+  .flag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; font-family: var(--f-body); }
+  .flag.matched { background: #E3F0E3; color: #2E6B31; }
+  .flag.approx { background: #FDEEDE; color: #8A4A0A; }
+  .fields { border: 0; margin: 8px 0 0; padding: 0; }
+  .fields label.f { display: block; font-size: 13px; font-weight: 600; color: var(--ink-strong); margin: 10px 0 4px; }
+  select, input[type=text] { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ctl); border-radius: 7px; background: #fff; color: var(--ink); max-width: 100%; width: 100%; }
+  .hsrow { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; min-height: 44px; font-size: 13px; line-height: 1.4; color: var(--ink-strong); }
+  .hsrow input { width: 20px; height: 20px; margin: 2px 0 0; flex: 0 0 auto; }
+  .hsrow.off { color: var(--ink-3); }
+  .field-note { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); margin: 6px 0 0; min-height: 0; }
+  .field-note:empty { display: none; }
+  .field-note.err { color: #8A4A0A; }
+  .head-pay { margin-top: 12px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .head-pay .lab { font-size: 12.5px; color: var(--ink-2); }
+  .head-pay .big { font-family: var(--f-head); font-weight: 600; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; }
+  .head-pay .sub { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+  .lb-pick { margin-top: 10px; }
+  .lb-pick label.f { margin: 8px 0 3px; }
+  .lb-alt { margin: 6px 0 10px; padding: 8px 10px; background: #FDEEDE; border-radius: 8px; font-size: 13px; line-height: 1.45; color: #5B3206; }
+  .lb-alt label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .lb-fail { display: none; margin: 10px 0; padding: 10px 12px; background: #FDEEDE; color: #5B3206; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+
+  /* ---- results: full width below the map ---- */
+  #lb-results { max-width: 940px; margin: 0 auto; padding: 8px 20px 28px; }
+  #lb-results h2 { font-family: var(--f-head); font-size: 21px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; margin: 30px 0 8px; color: var(--ink); }
+  #lb-results h3 { font-family: var(--f-head); font-size: 16px; font-weight: 600; margin: 18px 0 6px; }
+  #lb-results p, #lb-results li { font-size: 14.5px; line-height: 1.55; color: var(--ink-strong); }
+  #lb-results .small, .small { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  .placeholder { margin: 26px 0; font-size: 15px; color: var(--ink-2); }
+  .tw { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  caption { text-align: left; font-size: 13px; line-height: 1.45; color: var(--ink-2); padding: 4px 0 8px; }
+  th, td { padding: 6px 8px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--row); }
+  thead th { font-size: 12px; font-weight: 600; color: var(--ink-2); border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+  td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tbody th { font-weight: 400; }
+  tr.grp th, tr.grp td { background: var(--panel); font-weight: 700; border-top: 1px solid var(--line); color: var(--ink-strong); }
+  tr.grp .ty { display: block; font-family: var(--f-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); }
+  .sub1 { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 0 5px; border-radius: 4px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; }
+  .chip.in { background: #FDEEDE; color: #8A4A0A; }
+  .chip.cr { background: #E8EEF7; color: #1F3864; }
+  table.ledger th, table.ledger td { font-size: 14.5px; }
+  table.ledger tfoot th, table.ledger tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 700; font-size: 16px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); }
+  .card .lab { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+  .card .big { font-family: var(--f-head); font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+  .card.pay { border-left: 4px solid var(--accent); }
+  .note { border-left: 4px solid var(--ink-2); background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 10px 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-strong); }
+  .note p { font-size: inherit !important; margin: 0 0 4px; }
+  .note.warn { border-left-color: #B3560B; }
+  svg.pbar { display: block; width: 100%; height: 22px; border-radius: 3px; margin: 6px 0 8px; }
+  ul.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 18px; }
+  ul.legend li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 13.5px; }
+  ul.legend .sw { width: 11px; height: 11px; border-radius: 2px; flex: 0 0 auto; position: relative; top: 1px; }
+  ul.legend .amt { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 8px; }
+  details.about { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 6px; }
+  details.about summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; font-size: 14.5px; }
+  ul.cav { padding-left: 18px; margin: 6px 0; }
+  ul.cav li { margin: 5px 0; }
+
+  .sel-full { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); margin: 4px 0 0; overflow-wrap: anywhere; }
+  .sel-full:empty { display: none; }
+  .sched-stack { display: none; }
+  .sched-stack section.yr { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 6px; margin: 8px 0; background: #fff; }
+  .sched-stack .yr h3 { margin: 4px 0 2px; font-size: 15px; }
+  .sched-stack dl { margin: 0; }
+  .sched-stack dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--row); font-size: 14px; line-height: 1.4; }
+  .sched-stack dl > div:last-child { border-bottom: 0; }
+  .sched-stack dt { color: var(--ink-2); }
+  .sched-stack dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (max-width: 599px) { .sched-table { display: none; } .sched-stack { display: block; } }
+  @media print {
+    .sched-stack { display: none !important; } .sched-table { display: block !important; }
+    .lb-map, .skip, .lb-pick, .lb-alt { display: none !important; }
+    .lb-top { display: block; height: auto; border: 0; }
+    .lb-panel { border: 0; display: block; }
+    .lb-body { overflow: visible; }
+    .tw { overflow: visible; }
+    details.about { display: block; }
+    tr { break-inside: avoid; }
+  }
+  @media (max-width: 719px) {
+    .lb-top { flex-direction: column; height: auto; }
+    .lb-map { flex: 0 0 340px; }
+    .lb-panel { flex: 0 0 auto; border-left: 0; border-top: 1px solid var(--line); }
+    .lb-body { overflow: visible; }
+    #lb-results { padding: 6px 14px 24px; }
+    #lb-results h2 { font-size: 19px; }
+    .cards { grid-template-columns: 1fr; }
+    th, td { padding: 6px 5px; }
+    table { font-size: 13.5px; }
+    .lb-hint.top { order: 0; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#lb-type">Skip to the property form</a>
+<div id="lb-page">
+<div class="lb-top">
+  <div class="lb-map">
+    <div id="map" tabindex="0" role="application" aria-label="Map of Ohio. Arrow keys pan, plus and minus zoom, Enter finds the taxing district at the crosshair."></div>
+    <div class="lb-cross" aria-hidden="true"></div>
+    <p class="lb-maphint" id="lb-maphint" hidden>Tap a spot to pick it. Use two fingers to move or zoom the map.</p>
+  </div>
+  <aside class="lb-panel" aria-label="Your property and taxing district">
+    <div class="lb-panel-head"><h1 class="lb-kicker">Your property tax bill, levy by levy</h1></div>
+    <div class="lb-body">
+      <div class="lb-fail" id="lb-fail" role="alert"></div>
+      <p class="lb-hint top" id="lb-hint">Click anywhere in Ohio, pan to the crosshair and press Enter, or choose from the list below. Then enter a value and a property type to see the tax year 2025 bill, levy by levy.</p>
+      <div class="lb-pick">
+        <label class="f" for="lb-county">Or choose from a list: county</label>
+        <select id="lb-county"><option value="">Choose a county</option></select>
+        <label class="f" for="lb-district">Taxing district</label>
+        <select id="lb-district" disabled><option value="">Choose a county first</option></select>
+        <p class="sel-full" id="lb-district-full"></p>
+      </div>
+      <div class="loc" id="loc"></div>
+      <div class="dname empty" id="dname">Click a spot on the map</div>
+      <p class="dnote" id="dnote"></p>
+      <div class="lb-alt" id="lb-alt-wrap" hidden><label for="lb-alt">Pick your taxing district</label><select id="lb-alt"></select><p class="sel-full" id="lb-alt-full"></p></div>
+      <fieldset class="fields">
+        <legend class="sr-only">Property</legend>
+        <label class="f" for="lb-type">Property type</label>
+        <select id="lb-type">
+          <option value="owner" selected>Owner-occupied home</option>
+          <option value="rental">Rental home (1 to 3 units) or second home</option>
+          <option value="farm">Farm (CAUV land)</option>
+          <option value="commercial">Commercial, industrial or apartment building (4+ units)</option>
+        </select>
+        <p class="sel-full" id="lb-type-full"></p>
+        <label class="f" for="lb-value" id="lb-value-label">Appraised (market) value</label>
+        <input id="lb-value" type="text" inputmode="numeric" value="250,000" autocomplete="off" aria-describedby="lb-value-note"/>
+        <p class="field-note" id="lb-value-note"></p>
+        <label class="hsrow" id="lb-hs-row" for="lb-hs"><input id="lb-hs" type="checkbox"/><span id="lb-hs-text">Homestead exemption</span></label>
+      </fieldset>
+      <div class="head-pay" id="lb-head" hidden></div>
+    </div>
+  </aside>
+</div>
+<main id="lb-results" aria-label="Your bill, levy by levy">
+  <div class="placeholder" id="lb-placeholder">Pick a spot on the map, or choose a county and a taxing district, to see the levies that make up the bill there.</div>
+  <div id="lb-out"></div>
+</main>
+<div class="sr-only" id="lb-status" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+"use strict";
+(function () {
+function boot() {
+// If the data or the engine failed to load, say so in the panel instead of failing silently.
+var ASSET_V = "2026-12-01d";   // keep equal to the ?v= on the script tags above
+window.__levyAssetV = ASSET_V;
+var E = window.LEVYE, B = window.OH_LEVY_BILL;
+var $ = function (id) { return document.getElementById(id); };
+function fail(msg) { var el = $("lb-fail"); el.textContent = msg; el.style.display = "block"; }
+if (!E || !B) { fail("The bill data could not load. Check your connection and reload the page; if it keeps failing, email lade.10@osu.edu."); return; }
+var N_DISTRICTS = Object.keys(B.districts).length, N_SCHOOL_CUTS = Object.keys(B.school_reductions || {}).length;
+
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+var EMBEDDED = ((window.self !== window.top) && !/(?:^|[?&])standalone=1(?:&|$)/.test(location.search)) || /(?:^|[?&])embed=1(?:&|$)/.test(location.search);
+// The farmland explainer is unlisted and must not be linked from this public page yet; no link is rendered.
+var UNIT_LABEL = { 1: "county", 2: "school district", 3: "career center (JVSD)", 4: "township", 5: "city or village", 6: "special district" };
+var PURPOSE_COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#B8860B", "#56B4E9", "#6C4F9E"];
+var OTHER_COLOR = "#8A8780";
+var MAX_BARS = 7;
+
+// ---- state ----------------------------------------------------------------------------------------------------
+var st = { id: null, place: "", countyLabel: "", approx: null, type: "owner", hs: false, valueTouched: false, capped: false, lastMarket: null, lastFarm: null, alts: null };
+// R.C. 319.303(A)(1)(d) (nonbusiness) and (A)(2)(d) (business) limit the credit to property that was subject to the district's tax in the
+// county's last reappraisal or update year; (A)(2)(a) leaves out vacant business property. The statute does not speak to value added to an
+// existing parcel, so the sentence says "may".
+var NEW_VALUE_NOTE = "The credit is for property that was already subject to the district’s tax when the county last reappraised or updated (R.C. 319.303(A)(1)(d); (A)(2)(d) for business property, which also leaves out vacant property). New construction and other added value since then may not get it, so a bill with new value can show a smaller credit.";
+var DEFAULTS = { owner: "250,000", rental: "250,000", farm: "50,000", commercial: "500,000" };
+
+function currentOpts() {
+  var t = E.TYPES[st.type];
+  var pv = E.parseValue($("lb-value").value, t.market ? "a value" : "a taxable value");
+  if (!pv.ok) return { error: pv.msg };
+  var o = { type: st.type, homestead: st.hs && st.type === "owner" };
+  if (t.market) o.value = pv.value; else o.taxable = pv.value;
+  o.capped = !!pv.capped || (st.capped && pv.value === 100000000);
+  return o;
+}
+
+// ---- rendering ----------------------------------------------------------------------------------------------------
+var usd = E.usd, mills = E.mills, pct = E.pct;
+function usd2(n) { return usd(n, 2); }
+function neg(n) { return n > 0 ? "−" + usd2(n) : usd2(0); }
+function negd(n) { return n > 0.5 ? "−" + usd(n) : usd(0); }   // whole dollars; a zero credit has no minus sign
+
+function iccParts(b) {
+  var p = [], ic = b.icc, what = ic.business ? "Class II " : "";
+  if (ic.certSd > 0) p.push(pct(ic.fSd, 1) + " of the " + what + "school district tax");
+  if (ic.certJv > 0) p.push(pct(ic.fJv, 1) + " of the " + what + "career center tax");
+  return p.join(" and ");
+}
+
+function ledgerHTML(b, o) {
+  var t = E.TYPES[b.type], rows = [], ic = b.icc, d = b.district;
+  var basis = t.market
+    ? "Appraised value " + usd(o.value) + " × 35% = " + usd(b.taxableFull) + " taxable value."
+    : "Taxable value " + usd(b.taxableFull) + " (entered from the auditor's card).";
+  if (b.homestead.on) basis += " The homestead exemption takes " + usd(b.homestead.exempt) + " off the taxable value (" + usd(E.HOMESTEAD.amount) + " of market value), leaving " + usd(b.taxable) + ".";
+  rows.push(["Tax from all " + b.rows.length + " levies (" + mills(b.millsSum) + " effective mills on " + usd(b.taxable) + ")", usd2(b.grossTax)]);
+  if (b.cls === "I") {
+    rows.push(["10% non-business credit" + (b.nbRate === 0.10 ? "" : " (" + pct(b.nbRate, 1) + ")") + ", on levies that qualify", neg(b.nb)]);
+    if (t.oo) rows.push(["2.5% owner-occupancy credit, on levies that qualify", neg(b.oo)]);
+  } else {
+    rows.push(["10% non-business and 2.5% owner-occupancy credits: commercial, industrial and apartment property gets neither", neg(0)]);
+  }
+  var biz = ic.business ? "; business factor" : "";
+  function iccPartsLabel(ic) {
+    var p = [], cls = ic.business ? "Class II " : "";
+    if (ic.certSd > 0) p.push(pct(ic.fSd, 1) + " of the " + cls + "school district tax");
+    if (ic.certJv > 0) p.push(pct(ic.fJv, 1) + " of the " + cls + "career center tax");
+    return p.join(" and ");
+  }
+  if (ic.certified > 0 && ic.skipped > 0) {
+    rows.push(["Inflation Cap Credit (state law H.B. 186" + biz + "; " + iccPartsLabel(ic) + "): certified by the state, but not on " + (d.county_name || "this county") + " County's 2025 bills, so not subtracted", usd2(ic.skipped) + " (not subtracted)"]);
+  } else if (ic.certified > 0) {
+    if (ic.certSd > 0) rows.push(["Inflation Cap Credit, school district part (state law H.B. 186" + biz + "; " + pct(ic.fSd, 1) + " of the " + (ic.business ? "Class II " : "") + "school district tax)", neg(ic.sd)]);
+    if (ic.certJv > 0) {
+      rows.push(["Inflation Cap Credit, career center part (H.B. 186" + biz + "; " + pct(ic.fJv, 1) + " of the " + (ic.business ? "Class II " : "") + "career center tax)", neg(ic.jvsd)]);
+    }
+  }
+  var body = rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td class="n">' + esc(r[1]) + "</td></tr>"; }).join("");
+  var after = "";
+  if (ic.skipped > 0) {
+    after += '<div class="note warn"><p>The state certified an Inflation Cap Credit for this district, but ' + esc(d.county_name || "this") + " County's 2025 bills we checked (in Hilliard, Obetz and Groveport) do not show it, so we do not subtract it. If your second-half bill shows it, subtract it from the total here.</p></div>";
+  }
+  if (ic.applied > 0) after += '<p class="small">For tax year 2025, the Inflation Cap Credit appears only on the second-half bill.</p>';
+  if (ic.applied > 0) after += '<p class="small">' + esc(NEW_VALUE_NOTE) + "</p>";
+  if (ic.business && ic.certified > 0) after += '<p class="small">Commercial property gets neither the 10% nor the 2.5% credit, but it can get the Inflation Cap Credit, which has its own business factor.</p>';
+  return '<p class="small">' + esc(basis) + "</p>" +
+    '<div class="tw"><table class="ledger"><caption class="sr-only">How the tax charged by the levies becomes what you pay</caption><tbody>' + body + "</tbody>" +
+    '<tfoot><tr><th scope="row">What you pay</th><td class="n">' + usd2(b.net) + "</td></tr></tfoot></table></div>" + after;
+}
+
+// "What these governments receive for this property" = what the owner pays plus what the state pays them in credits.
+function receiveDetail(b) {
+  var credits = [];
+  if (b.cls === "I") credits.push("10% non-business");
+  if (E.TYPES[b.type].oo) credits.push("2.5% owner-occupancy");
+  if (b.homestead.on) credits.push("homestead exemption");
+  var d = b.statePays < 0.5 ? "all of it is what you pay: " + usd(b.net) + ", with no state credits for this property"
+    : "your " + usd(b.net) + " plus " + usd(b.statePays) + " the state pays them in credits (" + credits.join(", ") + ")";
+  if (b.icc.fullBase > 0.5) d += ", after the " + usd(b.icc.fullBase) + " Inflation Cap Credit";
+  return d;
+}
+function totalsHTML(b) {
+  return '<div class="cards">' +
+    '<div class="card pay"><div class="lab">What you pay, tax year 2025 (net of credits)</div><div class="big">' + usd(b.net) + ' <span class="small">a year</span></div></div>' +
+    '<div class="card"><div class="lab"><b>What these governments receive for this property</b>: ' + esc(receiveDetail(b)) + "</div>" +
+    '<div class="big">' + usd(b.collect) + ' <span class="small">a year</span></div></div></div>';
+}
+
+function purposeHTML(b) {
+  var total = b.grossTax || 1;
+  var top = b.purposes.slice(0, MAX_BARS), rest = b.purposes.slice(MAX_BARS);
+  var items = top.map(function (p, i) { return { name: p.name, tax: p.tax, color: PURPOSE_COLORS[i] }; });
+  var restTax = rest.reduce(function (s, p) { return s + p.tax; }, 0);
+  if (restTax > 0) items.push({ name: "All other purposes (" + rest.length + ")", tax: restTax, color: OTHER_COLOR });
+  var x = 0, rects = items.map(function (it) {
+    var w = 100 * it.tax / total, r = '<rect x="' + x.toFixed(3) + '" y="0" width="' + w.toFixed(3) + '" height="10" fill="' + it.color + '" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+    x += w; return r;
+  }).join("");
+  var summary = "Bar of what the tax charged pays for: " + items.map(function (it) { return it.name + " " + pct(it.tax / total, 0); }).join(", ") + ".";
+  var legend = items.map(function (it) {
+    return '<li><span class="sw" style="background:' + it.color + '"></span><span>' + esc(it.name) + '</span><span class="amt">' + usd2(it.tax) + " (" + pct(it.tax / total, 0) + ")</span></li>";
+  }).join("");
+  return '<svg class="pbar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="' + esc(summary) + '">' + rects + "</svg>" +
+    '<ul class="legend" aria-label="What the bill pays for, in dollars before credits">' + legend + "</ul>" +
+    '<p class="small">Purposes are our grouping of each levy’s name. The dollars are the tax charged before the state credits.</p>';
+}
+
+function splitHTML(b) {
+  var d = b.district, tot = b.grossTax || 1, ip = b.inside.tax / tot;
+  var h = '<div class="tw"><table><caption class="sr-only">Inside (unvoted) and voted millage</caption><thead><tr><th scope="col">Millage</th><th scope="col" class="n">Effective mills</th><th scope="col" class="n">Tax</th><th scope="col" class="n">Share</th></tr></thead><tbody>' +
+    '<tr><th scope="row">Inside (unvoted): levied without a vote; state law limits these to 10 mills in all, with a few exceptions</th><td class="n">' + mills(b.inside.mills) + '</td><td class="n">' + usd2(b.inside.tax) + '</td><td class="n">' + pct(ip, 0) + "</td></tr>" +
+    '<tr><th scope="row">Voted (outside): approved by voters</th><td class="n">' + mills(b.voted.mills) + '</td><td class="n">' + usd2(b.voted.tax) + '</td><td class="n">' + pct(1 - ip, 0) + "</td></tr></tbody></table></div>";
+  // Class I test only: the business credit has its own floor test (DTE Form 186), which the floor flag does not cover.
+  if (d.floor_sd && b.cls === "I") {
+    h += '<div class="note"><p><b>20-mill floor.</b> In its latest reappraisal or update year, ' + esc(E.pretty(d.sd_name)) + " was at the state's 20-mill floor for school operating levies (R.C. 319.301(E)), or below it (R.C. 319.303(A)(1)(c)).</p>" +
+      "<p>Reduction factors cannot cut its rate below that floor, so its tax rises with property values. That is the first test for the Inflation Cap Credit (H.B. 186). The district gets the credit only if its tax also grew faster than inflation. This test is for homes and farmland; business property is tested separately.</p></div>";
+  }
+  return h;
+}
+
+function levyTableHTML(b) {
+  var colHead = '<thead><tr><th scope="col">Levy</th><th scope="col" class="n">Full rate (mills)</th><th scope="col" class="n">Effective mills</th><th scope="col" class="n">Tax</th></tr></thead>';
+  var body = b.groups.map(function (g) {
+    var head = '<tr class="grp"><th scope="rowgroup" colspan="2"><span class="ty">' + UNIT_LABEL[g.type] + "</span>" + esc(E.pretty(g.name)) + "</th>" +
+      '<td class="n">' + mills(g.mills) + '</td><td class="n">' + usd2(g.tax) + "</td></tr>";
+    var rows = g.rows.map(function (r) {
+      var kind = r.inside ? "unvoted" : "voted " + r.year;
+      var chips = (r.inside ? '<span class="chip in">inside</span>' : "") + (r.gets_credits ? '<span class="chip cr">credits</span>' : "");
+      return '<tr><th scope="row">' + esc(E.levyTitle(r.name)) + chips + '<span class="sub1">' + esc(r.purpose) + " · " + kind + "</span></th>" +
+        '<td class="n">' + mills(r.gross) + '</td><td class="n">' + mills(r.mills) + '</td><td class="n">' + usd2(r.tax) + "</td></tr>";
+    }).join("");
+    return "<tbody>" + head + rows + "</tbody>";
+  }).join("");
+  var legend = '<p class="small"><span class="chip in">inside</span> an unvoted levy within the 10-mill limit. ' +
+    (b.cls === "I" ? '<span class="chip cr">credits</span> the state pays the 10% non-business credit' + (E.TYPES[b.type].oo ? " and the 2.5% owner-occupancy credit" : "") + " on this levy. Qualifying levies are inside millage, levies approved before September 29, 2013, and their renewals and substitutes. New and replacement levies generally don’t qualify. " : "Commercial, industrial and apartment property gets neither the 10% nor the 2.5% credit. ") +
+    "The full rate is the rate as voted or set by law; the effective rate is after the state’s reduction factors (H.B. 920, R.C. 319.301).</p>";
+  return '<div class="tw"><table><caption>The ' + b.rows.length + " levies on this bill, by government, tax year 2025. Tax is before the credits.</caption>" + colHead + body + "</table></div>" + legend;
+}
+
+function scheduleHTML(b, o, id) {
+  var sch = E.schedule(B, id, o), ic = b.icc;
+  // A credit that would apply in 2025 (certified, and not left out for want of Franklin evidence).
+  var hasIcc = (ic.certified - ic.skipped) > 0;
+  if (b.cls === "II" && !hasIcc) {
+    return '<p>Commercial, industrial and apartment property gets neither the 10% nor the 2.5% credit, and this district has no Inflation Cap Credit for business property, so this bill does not change on the 2026-29 credit schedule.</p>';
+  }
+  var head = "<thead><tr><td></td>" + sch.map(function (s) { return '<th scope="col" class="n">' + (s.year === 2025 ? "2025 (this estimate)" : s.year) + "</th>"; }).join("") + "</tr></thead>";
+  function row(label, f) { return '<tr><th scope="row">' + esc(label) + "</th>" + sch.map(function (s) { return '<td class="n">' + f(s) + "</td>"; }).join("") + "</tr>"; }
+  var t = E.TYPES[b.type], base = sch[0].pay;
+  var anyUnknown = sch.some(function (s) { return s.iccUnknown; });
+  var body = row("Tax from the levies", function (s) { return usd(s.gross); }) +
+    (b.cls === "I" ? row("Non-business credit (rate shown)", function (s) { return negd(s.nb) + " (" + pct(s.nbRate, 1) + ")"; }) : "") +
+    (t.oo ? row("Owner-occupancy credit (rate shown)", function (s) { return negd(s.oo) + " (" + pct(s.ooRate, 2) + ")"; }) : "") +
+    (hasIcc ? row("Inflation Cap Credit", function (s) { return s.iccUnknown ? "not known yet" : negd(s.icc); }) : "") +
+    row("What you pay", function (s) { return "<b>" + usd(s.pay) + "</b>"; }) +
+    row("Change from 2025", function (s) { var dlt = s.pay - base; return s.year === 2025 ? "—" : (dlt >= 0 ? "+" : "−") + usd(Math.abs(dlt)); });
+  var intro = b.cls === "II"
+    ? "Commercial, industrial and apartment property gets neither the 10% nor the 2.5% credit, so only the Inflation Cap Credit can change this bill."
+    : (b.type === "farm"
+      ? "Nontimber farmland keeps the full 10% non-business credit, so a farm's credit does not change on this schedule."
+      : (t.oo ? "The 10% non-business credit on homes falls to zero by tax year 2029, while the owner-occupancy credit rises from 2.5% to 15.38%. Together, an owner-occupied home's credits go from 12.5% to 15.38% of the tax from qualifying levies."
+              : "The 10% non-business credit on homes falls to zero by tax year 2029, and a rental gets no owner-occupancy credit."));
+  var hsNote = b.homestead.on ? " The homestead exemption is held at the tax year 2025 amount." : "";
+  var why = "";
+  if (anyUnknown) {
+    var last = ic.lastYear, county = d_county(b);
+    why = '<p class="small">“Not known yet” means the state has not certified the Inflation Cap Credit for that year, so we leave it out. A county’s credit holds through its reappraisal or update year plus two (R.C. 319.303(B)(1); H.B. 186 section 4(C)-(D)). ' + esc(county) + " County’s was in " + (last - 2) + ", so the credit runs through " + last + ". The “What you pay” and “Change from 2025” rows for later years therefore include losing it.</p>";
+  }
+  var cap = "Tax year 2025 rates held fixed; not a forecast. The same levies at each year’s credit percentages (H.B. 186, LSC Final Analysis, Jan. 16, 2026). Real rates will differ.";
+  // Under about 600 px the table is shown stacked by year (one block per year) so nothing is clipped; the table stays for wider screens.
+  var rowsDef = [["Tax from the levies", function (s) { return usd(s.gross); }]];
+  if (b.cls === "I") rowsDef.push(["Non-business credit (rate shown)", function (s) { return negd(s.nb) + " (" + pct(s.nbRate, 1) + ")"; }]);
+  if (t.oo) rowsDef.push(["Owner-occupancy credit (rate shown)", function (s) { return negd(s.oo) + " (" + pct(s.ooRate, 2) + ")"; }]);
+  if (hasIcc) rowsDef.push(["Inflation Cap Credit", function (s) { return s.iccUnknown ? "not known yet" : negd(s.icc); }]);
+  rowsDef.push(["What you pay", function (s) { return "<b>" + usd(s.pay) + "</b>"; }]);
+  rowsDef.push(["Change from 2025", function (s) { var dlt = s.pay - base; return s.year === 2025 ? "—" : (dlt >= 0 ? "+" : "−") + usd(Math.abs(dlt)); }]);
+  var stack = sch.map(function (s) {
+    return '<section class="yr"><h3>' + (s.year === 2025 ? "2025 (this estimate)" : s.year) + "</h3><dl>" +
+      rowsDef.map(function (r) { return "<div><dt>" + esc(r[0]) + '</dt><dd>' + r[1](s) + "</dd></div>"; }).join("") + "</dl></section>";
+  }).join("");
+  // Who receives the credits: the state pays the 10% and 2.5% credits and the homestead exemption; it does not pay the Inflation Cap Credit,
+  // which also lowers what the school district receives (R.C. 319.303(D)).
+  var statePaid = [];
+  if (b.cls === "I") statePaid.push("non-business credit");
+  if (t.oo) statePaid.push("owner-occupancy credit");
+  if (b.homestead.on) statePaid.push("homestead exemption");
+  var who = statePaid.length
+    ? "The state keeps paying the " + statePaid.join(" and ") + " to the governments, so for " + (statePaid.length > 1 ? "those" : "that") + " only what you pay changes."
+    : "The state pays no credit to the governments for this property.";
+  if (hasIcc) who += " The Inflation Cap Credit is not paid by the state: it lowers what the school district receives as well as what you pay.";
+  return '<p>' + esc(intro + hsNote) + "</p>" +
+    '<p class="small sched-cap">' + esc(cap) + "</p>" +
+    '<div class="tw sched-table" tabindex="0" role="region" aria-label="2026-29 credit schedule table"><table><caption class="sr-only">' + esc(cap) + "</caption>" + head + "<tbody>" + body + "</tbody></table></div>" +
+    '<div class="sched-stack" aria-label="2026-29 credit schedule, by year">' + stack + "</div>" + why +
+    '<p class="small">' + esc(who) + "</p>";
+}
+function d_county(b) { return b.district.county_name || ("County " + (+b.district.county)); }
+
+function cavHTML(b, id) {
+  var d = b.district, items = [];
+  items.push("These are tax year 2025 rates, on bills paid in 2026. Tax year 2026 rates, on bills paid in 2027, will differ.");
+  items.push("Special assessments and per-parcel charges are not included, such as a sidewalk assessment or a city's flat per-parcel charge. Real payments can be higher by these amounts.");
+  items.push("The estimate assumes the property qualifies for the credits shown: for an owner-occupied home, it is the owner's main home and the owner has applied for the credit. Ponds and lakes do not get the Inflation Cap Credit.");
+  if (b.icc.applied > 0) items.push(NEW_VALUE_NOTE);
+  if (b.type === "owner" && +d.county === 31) items.push("Hamilton County bills for owner-occupied homes also show a small credit paid from the county’s 1996 stadium sales tax (about $23 on a $237,000 home we checked); it is not included here.");
+  if (b.cls === "II") items.push("Ohio classes apartment buildings of four or more units as commercial property, so they are taxed at the Class II rates and do not get the 10% credit.");
+  var red = E.schoolReduction(B, id);
+  if (red) {
+    items.push(red.unit + " (or the county budget commission) cut a school levy for tax year 2025. The state's rate file we use shows the levy before the cut. A real 2025 bill's tax is likely about " + pct(red.share, 1) + " lower than the tax before credits shown here" + (b.cls === "II" ? " (figured on homes and farmland)" : "") + ". State law lowers the Inflation Cap Credit by the amount of the cut" + (red.zero ? ", which takes the school district's credit to zero" : "; the credit shown already reflects that") + " (R.C. 319.303(F)). This affects " + N_SCHOOL_CUTS + " of Ohio's " + N_DISTRICTS.toLocaleString("en-US") + " taxing districts.");
+  }
+  if (b.homestead.on) {
+    items.push("The homestead exemption is for owners who qualify by age or disability, generally with an income of " + usd(E.HOMESTEAD.income_limit) + " or less for tax year 2025 (modified Ohio adjusted gross income). Some owners qualify with no income limit or for a larger amount; the county auditor decides eligibility. It is applied as " + usd(E.HOMESTEAD.amount) + " of market value (" + usd(E.HOMESTEAD.taxable) + " taxable) off the value before the levies; we also figure the credits on that smaller base. Source: " + E.HOMESTEAD.source + ".");
+  }
+  if (b.type === "farm") items.push("A farm's taxable value comes from the county auditor's card, not from the market value. Enter the land only. Run the house and homesite separately as an owner-occupied home.");
+  items.push("This is not your tax bill. The county auditor is the source of record for your valuation, levies and credits.");
+  items.push("Sources: Ohio Department of Taxation tax year 2025 rates (rates25.xlsx, levy by levy) and H.B. 186 Inflation Cap Credit factors (DTE Form 186). Map tiles © Esri, HERE, Garmin, OpenStreetMap contributors.");
+  return '<ul class="cav">' + items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+}
+
+function approxHTML(a, o) {
+  var rows = a.rows.map(function (r) {
+    return '<tr><th scope="row">' + esc(E.pretty(r.name)) + '<span class="sub1">' + UNIT_LABEL[r.type] + '</span></th><td class="n">' + mills(r.mills) + '</td><td class="n">' + usd2(r.tax) + "</td></tr>";
+  }).join("");
+  var extra = "";
+  if (a.cls === "II") {
+    extra += a.homeRates.length
+      ? " The commercial figure uses Class II rates where we have them (school district, township). For " + a.homeRates.map(function (n) { return E.pretty(n); }).join(" and ") + " it uses the home (Class I) rate, so it likely understates the tax."
+      : " The commercial figure uses Class II rates.";
+  }
+  if (a.homestead.on) extra += " The homestead exemption takes " + usd(a.homestead.exempt) + " off the taxable value here.";
+  return '<div class="note warn"><p><b>Approximate.</b> This spot could not be matched to one taxing district (about 3% of spots on the map), so there is no levy-by-levy list.</p>' +
+    "<p>The table sums each government’s typical (median) effective rate: county, school district and city or township. It leaves out the library, career center and other special districts. The state credits are a flat share (about 10%) rather than figured levy by levy." + esc(extra) + " Try a nearby point for the full list.</p></div>" +
+    '<div class="tw"><table><caption>Typical effective rates here, tax year 2025</caption><thead><tr><th scope="col">Government</th><th scope="col" class="n">Effective mills</th><th scope="col" class="n">Tax</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+    '<div class="cards"><div class="card pay"><div class="lab">Roughly what you pay (about 10% credit for homes and farms)</div><div class="big">' + usd(a.net) + ' <span class="small">a year</span></div></div>' +
+    '<div class="card"><div class="lab"><b>What these governments receive for this property</b>: what you pay plus the state’s credits (about)</div><div class="big">' + usd(a.collect) + ' <span class="small">a year</span></div></div></div>';
+}
+
+var lastSummary = "";
+function render() {
+  var out = $("lb-out"), head = $("lb-head"), vnote = $("lb-value-note");
+  var t = E.TYPES[st.type];
+  // labels and the homestead checkbox follow the property type
+  $("lb-value-label").textContent = t.market ? "Appraised (market) value" : "Taxable value from the auditor's card";
+ setFull($("lb-type-full"), t.label);
+  var hsAvail = st.type === "owner" && E.HOMESTEAD.amount != null;
+  var hsBox = $("lb-hs"), hsRow = $("lb-hs-row");
+  hsBox.disabled = !hsAvail;
+  if (!hsAvail) { st.hs = false; hsBox.checked = false; }
+  hsRow.className = "hsrow" + (hsAvail ? "" : " off");
+  $("lb-hs-text").textContent = E.HOMESTEAD.amount == null
+    ? "Homestead exemption (amount being verified)"
+    : "Homestead exemption (age 65 or older, disabled, or a qualifying surviving spouse; most must have income of " + usd(E.HOMESTEAD.income_limit) + " or less). Takes " + usd(E.HOMESTEAD.amount) + " off the market value." + (st.type === "owner" ? "" : " Owner-occupied homes only.");
+
+  var o = currentOpts();
+  vnote.className = "field-note";
+  vnote.innerHTML = "";
+  $("lb-value").setAttribute("aria-invalid", o.error ? "true" : "false");
+  if (o.error) { vnote.className = "field-note err"; vnote.textContent = o.error; }
+  else if (o.capped) vnote.textContent = "Capped at $100 million.";
+  else if (st.type === "farm") vnote.innerHTML = 'Enter the <b>taxable</b> value on your auditor’s card (CAUV value × 35%). Enter the land only. Run the house and homesite separately as an owner-occupied home.';
+  else if (st.type === "commercial") vnote.textContent = "Commercial, industrial and apartment property (4 or more units) is taxed at the Class II rates. It gets neither the 10% nor the 2.5% credit, but it can get the Inflation Cap Credit.";
+
+  if (!st.id && !st.approx) {
+    head.hidden = true; out.innerHTML = ""; $("lb-placeholder").style.display = "block";
+    lastSummary = ""; $("lb-status").textContent = "";
+    syncFrameHeight(); return;
+  }
+  $("lb-placeholder").style.display = "none";
+  if (o.error) { head.hidden = true; out.innerHTML = '<div class="note warn"><p>' + esc(o.error) + ".</p></div>"; $("lb-status").textContent = o.error; syncFrameHeight(); return; }
+
+  if (!st.id) {
+    var a = E.approxBill(st.approx, o);
+    head.hidden = false;
+    head.innerHTML = '<div class="lab">Roughly what you pay, tax year 2025 (approximate)</div><div class="big">' + usd(a.net) + '</div><div class="sub">a year, from typical rates at this spot</div>';
+    out.innerHTML = "<h2>An approximate bill</h2>" + approxHTML(a, o);
+    lastSummary = (st.place || "This spot") + ", approximate: about " + usd(a.net) + " a year after credits; with the state's credits, these governments receive about " + usd(a.collect) + ".";
+    $("lb-status").textContent = lastSummary;
+    syncFrameHeight(); return;
+  }
+
+  var b = E.computeBill(B, st.id, o);
+  head.hidden = false;
+  head.innerHTML = '<div class="lab">What you pay, tax year 2025</div><div class="big">' + usd(b.net) + '</div><div class="sub">a year, after the state credits, for ' + esc(t.phrase) + "</div>";
+  out.innerHTML =
+    "<h2>Your bill, and what the governments receive</h2>" + totalsHTML(b) + ledgerHTML(b, o) +
+    "<h2>What the bill pays for</h2>" + purposeHTML(b) +
+    "<h2>Inside and voted millage</h2>" + splitHTML(b) +
+    "<h2>Levy by levy</h2>" + levyTableHTML(b) +
+    "<h2>2026-29: how the state’s credits change</h2>" + scheduleHTML(b, o, st.id) +
+    '<details class="about" open><summary>Caveats and sources</summary>' + cavHTML(b, st.id) + "</details>";
+  lastSummary = (st.place || b.district.name) + ", " + (st.countyLabel || "") + ": you pay about " + usd(b.net) + " a year after credits on " + b.rows.length + " levies; with the state's credits, these governments receive about " + usd(b.collect) + ".";
+  $("lb-status").textContent = lastSummary;
+  syncFrameHeight();
+}
+
+function syncFrameHeight() {
+  if (!EMBEDDED) return;
+  var h = $("lb-page").offsetHeight + 1;
+  try { var f = window.frameElement; if (f) f.style.height = h + "px"; } catch (e) { /* cross-origin */ }
+  try { parent.postMessage({ type: "levybill-height", height: h }, "*"); } catch (e) { /* no parent */ }
+}
+
+// ---- inputs ---------------------------------------------------------------------------------------------------
+var statusTimer = null;
+$("lb-value").addEventListener("input", function () { st.valueTouched = true; st.capped = false; clearTimeout(statusTimer); statusTimer = setTimeout(render, 450); });
+$("lb-value").addEventListener("blur", function () {
+  var pv = E.parseValue(this.value);
+  // Rewriting a capped entry to 100,000,000 would hide the "capped" note, so remember it.
+  if (pv.ok) { st.capped = !!pv.capped; this.value = Math.round(pv.value).toLocaleString("en-US"); }
+  render();
+});
+$("lb-type").addEventListener("change", function () {
+  var wasMarket = E.TYPES[st.type].market, el = $("lb-value");
+  // A typed value is remembered per kind (market value vs the farm's taxable value) so switching back and forth keeps it.
+  if (st.valueTouched) { if (wasMarket) st.lastMarket = el.value; else st.lastFarm = el.value; }
+  st.type = this.value;
+  var isMarket = E.TYPES[st.type].market;
+  if (wasMarket !== isMarket) {
+    var back = isMarket ? st.lastMarket : st.lastFarm;
+    el.value = back || DEFAULTS[st.type]; st.valueTouched = !!back; st.capped = false;
+  } else if (!st.valueTouched) { el.value = DEFAULTS[st.type]; }
+  render();
+});
+$("lb-hs").addEventListener("change", function () { st.hs = this.checked; render(); });
+
+// ---- map and lookup (carried over from property_tax_bill.html) ----------------------------------------------------
+var norm = function (s) { return (s || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").trim(); };
+var OHIO_BOUNDS = [[38.40, -84.82], [41.98, -80.52]];
+var PAN_BOUNDS = [[37.4, -86.2], [42.9, -79.2]];
+function bboxOf(g) {
+  var a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  (function s(x) { if (typeof x[0] === "number") { if (x[0] < a) a = x[0]; if (x[0] > c) c = x[0]; if (x[1] < b) b = x[1]; if (x[1] > d) d = x[1]; } else x.forEach(s); })(g.coordinates);
+  return [a, b, c, d];
+}
+function inRing(x, y, r) { var o = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+  var xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+  if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) o = !o; } return o; }
+function inPoly(pt, g) {
+  var x = pt[0], y = pt[1], ps = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
+  for (var p = 0; p < ps.length; p++) { var poly = ps[p]; if (inRing(x, y, poly[0])) { var h = false; for (var k = 1; k < poly.length; k++) if (inRing(x, y, poly[k])) { h = true; break; } if (!h) return true; } }
+  return false;
+}
+
+// School district kind from the name: "Canton Local School District" and "Canton City School District" share the lookup key
+// CANTON in taxing_districts.js (its school_base drops these words), so the kind picks between their records. Null if unclear.
+function sdKind(n) {
+  var u = String(n || "").toUpperCase();
+  if (/\b(LOCAL|LSD)\b/.test(u)) return "L";
+  if (/\b(EXEMPTED|EVSD)\b/.test(u)) return "E";
+  if (/\b(CITY|CSD)\b/.test(u)) return "C";
+  return null;
+}
+// Match a spot to a taxing district; returns { key, i, alts } into OH_TD.lookup, or null. alts lists the candidate record
+// indexes still left (one ODT district id each) when more than one remains; spread is their largest Class I mill gap.
+function matchDistrict(co, sd, mu, tw) {
+  if (!co || !sd) return null;
+  var base = OH_TD.school_base[sd.name];
+  if (!base) return null;
+  var key = norm(co.name) + "|" + base, cands = OH_TD.lookup[key];
+  if (!cands || !cands.length) return null;
+  var cityN = mu ? norm(mu.name) : null, twpN = tw ? norm(tw.name) : null;
+  var idx = cands.map(function (d, i) { return i; });
+  var pool = idx.filter(function (i) { return cityN ? cands[i].city === cityN : !cands[i].city; });
+  if (!pool.length) pool = idx;
+  if (pool.length > 1 && twpN) {
+    var m = pool.filter(function (i) { return cands[i].township === twpN; });
+    if (m.length) pool = m; else { var nt = pool.filter(function (i) { return !cands[i].township; }); if (nt.length) pool = nt; }
+  } else if (pool.length > 1) {
+    var nt2 = pool.filter(function (i) { return !cands[i].township; }); if (nt2.length) pool = nt2;
+  }
+  // Two school districts can share a key (Canton City and Canton Local): keep the records whose ODT school district is the same kind.
+  var want = sdKind(sd.name);
+  if (want && pool.length > 1) {
+    var kinds = {};
+    pool.forEach(function (i) { var id = E.districtIdFromMatch(B, key, i), d = id && E.district(B, id); kinds[d ? sdKind(d.sd_name) : "?"] = 1; });
+    if (Object.keys(kinds).length > 1) {
+      var same = pool.filter(function (i) { var id = E.districtIdFromMatch(B, key, i), d = id && E.district(B, id); return d && sdKind(d.sd_name) === want; });
+      if (same.length) pool = same;
+    }
+  }
+  if (!pool.length) return null;
+  // Distinct ODT districts left in the pool, and how far apart their Class I rates are.
+  var seen = {}, alts = [], lo = Infinity, hi = -Infinity;
+  pool.forEach(function (i) {
+    var id = E.districtIdFromMatch(B, key, i);
+    if (!id || seen[id]) return;
+    seen[id] = 1; alts.push(i);
+    var mm = E.districtMills(B, id); if (mm < lo) lo = mm; if (mm > hi) hi = mm;
+  });
+  return { key: key, i: pool[0], alts: alts.length > 1 ? alts : null, spread: alts.length > 1 ? hi - lo : 0 };
+}
+
+// The county and district lists: the keyboard and screen-reader way to pick a spot.
+var countySel = $("lb-county"), distSel = $("lb-district");
+var byCounty = {};
+Object.keys(B.districts).forEach(function (id) {
+  var cn = String(+id.split("-")[0]);
+  (byCounty[cn] = byCounty[cn] || []).push(id);
+});
+var countyNames = {};
+Object.keys(byCounty).forEach(function (cn) { var d = E.district(B, byCounty[cn][0]); countyNames[cn] = d && d.county_name ? d.county_name : "County " + cn; });
+countySel.innerHTML = '<option value="">Choose a county</option>' + Object.keys(byCounty).sort(function (a, b) { return countyNames[a].localeCompare(countyNames[b]); })
+  .map(function (cn) { return '<option value="' + cn + '">' + esc(countyNames[cn]) + "</option>"; }).join("");
+// The full name under a select whose long option text would be cut off on a phone.
+function setFull(el, text) { el.textContent = text && text.length > 30 ? text : ""; }
+function distLabel(id) { return E.pretty(E.district(B, id).name) + " (" + id + ")"; }
+function fillDistricts(cn, selected) {
+  var ids = (byCounty[cn] || []).slice().sort(function (a, b) { return E.district(B, a).name.localeCompare(E.district(B, b).name) || (a < b ? -1 : 1); });
+  distSel.disabled = !ids.length;
+  distSel.innerHTML = '<option value="">' + (ids.length ? "Choose a taxing district" : "Choose a county first") + "</option>" + ids.map(function (id) {
+    return '<option value="' + id + '"' + (id === selected ? " selected" : "") + ">" + esc(distLabel(id)) + "</option>";
+  }).join("");
+}
+function syncPick(id) {
+  if (!id || !E.hasDistrict(B, id)) return;
+  var cn = String(+id.split("-")[0]);
+  countySel.value = cn; fillDistricts(cn, id); distSel.value = id; setFull($("lb-district-full"), distLabel(id));
+}
+// Changing the county clears the result: the old district's bill no longer belongs to the list.
+countySel.addEventListener("change", function () {
+  var cn = this.value;
+  fillDistricts(cn, null); setFull($("lb-district-full"), "");
+  if (highlight) highlight.clearLayers();
+  setSpot({ county: cn ? countyNames[cn] + " County" : "", title: cn ? "Choose a taxing district" : "Click a spot on the map", empty: true,
+    note: cn ? "Pick one of the " + (byCounty[cn] || []).length + " taxing districts in " + countyNames[cn] + " County from the list to see its bill." : "" });
+});
+distSel.addEventListener("change", function () { if (this.value) fromId(this.value); });
+
+// When more than one ODT district overlaps a spot in our map data, say so and let the reader pick.
+function altLabel(id) { return E.pretty(E.district(B, id).name) + " (" + mills(E.districtMills(B, id)) + " mills)"; }
+function showAlts(alts, key, spread) {
+  var wrap = $("lb-alt-wrap"), sel = $("lb-alt");
+  if (!alts) { wrap.hidden = true; sel.innerHTML = ""; return; }
+  sel.innerHTML = alts.map(function (i) {
+    var id = E.districtIdFromMatch(B, key, i), d = E.district(B, id);
+    return '<option value="' + id + '">' + esc(altLabel(id)) + "</option>";
+  }).join("");
+  setFull($("lb-alt-full"), altLabel(sel.value || E.districtIdFromMatch(B, key, alts[0])));
+  wrap.hidden = false;
+}
+$("lb-alt").addEventListener("change", function () {
+  var id = this.value, d = E.district(B, id);
+  st.id = id; st.place = E.pretty(d.name);
+  paintName(E.pretty(d.name), "likely match", true);
+  setFull($("lb-alt-full"), altLabel(id));
+  syncPick(id);
+  render();
+});
+
+// The district name with its badge ("district match", "likely match", "chosen from the list", "approx.").
+function paintName(title, label, matched) {
+  var dn = $("dname");
+  dn.innerHTML = esc(title) + '<span class="flag ' + (matched ? "matched" : "approx") + '">' + esc(label) + "</span>";
+}
+
+function setSpot(o) {
+  st.id = o.id || null; st.approx = o.approx || null; st.place = o.place || ""; st.countyLabel = o.county || "";
+  $("loc").textContent = o.county || "";
+  var dn = $("dname");
+  dn.textContent = o.title || "Click a spot on the map";
+  dn.classList.toggle("empty", !o.title || !!o.empty);
+  if (o.flag) paintName(o.title, o.matched ? (o.listed ? "chosen from the list" : o.alts ? "likely match" : "district match") : "approx.", o.matched);
+  $("dnote").textContent = o.note || "";
+  showAlts(o.alts || null, o.altKey, o.spread);
+  if (o.id) syncPick(o.id);
+  render();
+}
+
+function fromId(id) {
+  var d = E.district(B, id);
+  if (!d) { setSpot({ title: "No such taxing district: " + id, empty: true }); return; }
+  var cno = String(+d.county);
+  setSpot({ id: id, place: E.pretty(d.name), county: (d.county_name ? d.county_name + " County" : "County " + cno), title: E.pretty(d.name), flag: true, matched: true, listed: true,
+    note: "ODT taxing district " + id + ". School district: " + E.pretty(d.sd_name) + "." });
+  showOnMap(id);
+}
+
+// A list pick moves and marks the map. The lookup record behind the district id names its city and township, and the shipped
+// polygons give their outlines: pan to the city, else the township, else the school district, else the county. A district with
+// no lookup record (about 2% of ODT districts) leaves the map alone.
+var idIndex = null;
+function matchOfId(id) {
+  if (!idIndex) {
+    idIndex = {};
+    Object.keys(B.td_index || {}).forEach(function (k) { B.td_index[k].forEach(function (x, i) { if (x && !idIndex[x]) idIndex[x] = { key: k, i: i }; }); });
+  }
+  return Object.prototype.hasOwnProperty.call(idIndex, id) ? idIndex[id] : null;
+}
+function showOnMap(id) {
+  if (!map || !store || !highlight || !window.OH_TD) return;
+  var m = matchOfId(id), rec = m && OH_TD.lookup[m.key] && OH_TD.lookup[m.key][m.i];
+  if (!rec) return;
+  var parts = m.key.split("|"), cn = parts[0], base = parts[1];
+  function pickFirst(layer, test) { var L2 = store[layer]; for (var i = 0; i < L2.length; i++) if (test(L2[i].p)) return L2[i]; return null; }
+  var co = pickFirst("counties", function (p) { return norm(p.name) === cn; });
+  var inCounty = function (p) { return !p.county || norm(p.county) === cn; };
+  var target = null;
+  if (rec.city) target = pickFirst("municipalities", function (p) { return norm(p.name) === rec.city && inCounty(p); }) || pickFirst("municipalities", function (p) { return norm(p.name) === rec.city; });
+  if (!target && rec.township) target = pickFirst("townships", function (p) { return norm(p.name) === rec.township && inCounty(p); });
+  var sd = null;
+  if (co) {
+    var best = 0;
+    store.school_districts.forEach(function (f) {
+      if (OH_TD.school_base[f.p.name] !== base) return;
+      var a = f.bbox, c = co.bbox, w = Math.min(a[2], c[2]) - Math.max(a[0], c[0]), h = Math.min(a[3], c[3]) - Math.max(a[1], c[1]);
+      if (w > 0 && h > 0 && w * h > best) { best = w * h; sd = f; }
+    });
+  }
+  var view = target || sd || co;
+  if (!view) return;
+  highlight.clearLayers();
+  [co, sd, target].forEach(function (f) { if (f) highlight.addData(f.geom); });
+  map.fitBounds([[view.bbox[1], view.bbox[0]], [view.bbox[3], view.bbox[2]]], { maxZoom: 12 });
+}
+
+var map = null, highlight = null, store = null;
+function find(layer, pt) { var L2 = store[layer]; for (var i = 0; i < L2.length; i++) { var f = L2[i], b = f.bbox;
+  if (pt[0] < b[0] || pt[0] > b[2] || pt[1] < b[1] || pt[1] > b[3]) continue;
+  if (inPoly(pt, f.geom)) return f.p; } return null; }
+
+function identify(lat, lng) {
+  var pt = [lng, lat];
+  var co = find("counties", pt), sd = find("school_districts", pt), mu = find("municipalities", pt), tw = find("townships", pt);
+  highlight.clearLayers();
+  [co, sd].forEach(function (h) { if (h) { var f = store.counties.find(function (x) { return x.p === h; }) || store.school_districts.find(function (x) { return x.p === h; }); if (f) highlight.addData(f.geom); } });
+  var countyLabel = co ? co.name + " County" : "Outside Ohio";
+  var place = mu ? mu.name : (tw ? tw.name + " Township" : (co ? co.name + " County" : ""));
+  if (!co) { setSpot({ county: "Outside Ohio", title: "Click a spot inside Ohio", empty: true }); return; }
+  if (!sd) { setSpot({ county: countyLabel, title: "No school district found at this spot; try a nearby point", empty: true }); return; }
+  var m = matchDistrict(co, sd, mu, tw), id = m ? E.districtIdFromMatch(B, m.key, m.i) : null;
+  if (id) {
+    var d = E.district(B, id), rec = OH_TD.lookup[m.key][m.i];
+    var note = "ODT taxing district " + id + ". School district: " + E.pretty(d.sd_name) + ".";
+    // Several records still fit this spot: say so (a gap under 1 mill is not worth a chooser).
+    var alts = (m.alts && m.spread > 1) ? m.alts : null;
+    if (alts) note += " " + alts.length + " taxing districts overlap this spot in our map data, with Class I rates up to " + mills(m.spread, 1) + " mills apart. We show the first; if yours is different, pick it from the list below.";
+    if (rec && rec.city && rec.township) note += " This part of " + E.pretty(rec.city.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); })) + " is still in " + E.pretty(rec.township.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); })) + " Township, so it pays township levies too.";
+    // The same district shows the same name from a map click and from the list (the ODT district name, expanded for reading).
+    var shown = E.pretty(d.name);
+    setSpot({ id: id, place: shown, county: countyLabel, title: shown, flag: true, matched: true, note: note, alts: alts, altKey: m.key, spread: m.spread });
+  } else {
+    var units = [];
+    // c2 only where the map data has it (school districts, townships); counties and cities carry Class I rates only.
+    units.push({ name: co.name + " County", type: 1, c1: co.cty_c1 });
+    units.push({ name: sd.name, type: 2, c1: sd.prop_c1, c2: sd.prop_c2 });
+    if (mu && mu.muni_c1 != null) units.push({ name: mu.name, type: 5, c1: mu.muni_c1 });
+    else if (tw) units.push({ name: tw.name + " Township", type: 4, c1: tw.twp_c1, c2: tw.twp_c2 });
+    units = units.filter(function (u) { return u.c1 != null && u.c1 > 0; }).sort(function (a, b) { return b.c1 - a.c1; });
+    setSpot({ approx: units, place: place, county: countyLabel, title: place + " (approximate)", flag: true, matched: false });
+  }
+}
+
+function initMap() {
+  // On a phone one finger scrolls the page; two fingers move and zoom the map (pinch).
+  var phone = !!(L.Browser && L.Browser.mobile);
+  var still = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  map = L.map("map", { minZoom: 3, maxZoom: 14, zoomSnap: 0.25, preferCanvas: true, scrollWheelZoom: false, attributionControl: false,
+    dragging: !phone, zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still }).setView([40.25, -82.8], 7);
+  if (phone) $("lb-maphint").hidden = false;
+  function fitOhio() {
+    map.invalidateSize(); map.setMinZoom(3);
+    map.fitBounds(OHIO_BOUNDS, { animate: false, paddingBottomRight: [0, 26] });
+    map.setMinZoom(Math.min(map.getBoundsZoom(PAN_BOUNDS), map.getZoom()));
+    map.setMaxBounds(PAN_BOUNDS);
+  }
+  fitOhio();
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "&copy; Esri &middot; &copy; OpenStreetMap contributors", maxZoom: 16 }).addTo(map);
+  L.control.attribution({ prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { minZoom: 10, maxZoom: 16, pane: "overlayPane" }).addTo(map);
+  store = {};
+  ["counties", "school_districts", "municipalities", "townships"].forEach(function (name) {
+    store[name] = OH_AUTHORITIES[name].map(function (f) { return { p: f.properties, bbox: bboxOf(f.geometry), geom: f.geometry }; });
+  });
+  L.geoJSON({ type: "FeatureCollection", features: OH_AUTHORITIES.counties }, { style: { color: "#1f3864", weight: 0.6, opacity: 0.4, fill: false }, interactive: false }).addTo(map);
+  L.geoJSON({ type: "FeatureCollection", features: OH_AUTHORITIES.school_districts }, { style: { color: "#ed7d31", weight: 0.4, opacity: 0.35, fill: false }, interactive: false }).addTo(map);
+  highlight = L.geoJSON(null, { style: { color: "#111", weight: 2, fill: false } }).addTo(map);
+  map.on("click", function (e) { identify(e.latlng.lat, e.latlng.lng); });
+  // keyboard: pan under the crosshair, then Enter or Space once the map has settled
+  var mapEl = map.getContainer(), moving = false;
+  map.on("movestart", function () { moving = true; });
+  map.on("moveend", function () { moving = false; });
+  function atCenter() { var c = map.getCenter(); identify(c.lat, c.lng); }
+  mapEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      if (!(moving || (map._panAnim && map._panAnim._inProgress))) { atCenter(); return; }
+      var done = false, go = function () { if (done) return; done = true; atCenter(); };
+      map.once("moveend", go); setTimeout(go, window.__lbSafety || 2500);
+    }
+  });
+  mapEl.addEventListener("focus", function () { map.scrollWheelZoom.enable(); });
+  mapEl.addEventListener("blur", function () { map.scrollWheelZoom.disable(); });
+  setTimeout(function () { map.invalidateSize(); fitOhio(); }, 0);
+  var rt = null;
+  window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { map.invalidateSize(); syncFrameHeight(); }, 150); });
+}
+// The frame height also has to follow changes after render (the caveats <details>, late web fonts), as on the farmland page.
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(function () { syncFrameHeight(); }).observe($("lb-page"));
+
+if (typeof L !== "undefined" && window.OH_AUTHORITIES && window.OH_TD) initMap();
+else fail("The map could not load. Check your connection and reload the page; if it keeps failing, email lade.10@osu.edu.");
+
+// ---- test-only query parameters (documented at the top of the file) -------------------------------------------------
+(function () {
+  var q = {};
+  // A malformed escape (?td=%E0%A4%A) must not stop the page: keep the raw text.
+  function dec(x) { try { return decodeURIComponent(x); } catch (e) { return x; } }
+  String(location.search || "").replace(/^\?/, "").split("&").forEach(function (kv) { if (!kv) return; var p = kv.split("="); q[dec(p[0])] = dec((p[1] || "").replace(/\+/g, " ")); });
+  if (q.type && Object.prototype.hasOwnProperty.call(E.TYPES, q.type)) { st.type = q.type; $("lb-type").value = q.type; $("lb-value").value = DEFAULTS[q.type]; }
+  if (q.v) { var pv0 = E.parseValue(q.v); $("lb-value").value = pv0.ok ? Math.round(pv0.value).toLocaleString("en-US") : q.v; st.valueTouched = true; }
+  if (q.hs === "1") { st.hs = true; $("lb-hs").checked = true; }
+  if (q.td) fromId(q.td); else render();
+})();
+
+window.__levy = { E: E, B: B, st: st, render: render, identify: identify, matchDistrict: matchDistrict, fromId: fromId, getMap: function () { return map; } };
+}
+// The data and engine scripts are deferred, so they have run by DOMContentLoaded.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+</script>
+</body>
+</html>
