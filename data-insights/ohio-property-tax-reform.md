@@ -33,7 +33,7 @@ blocks:
       - label: "Taxable value."
         text: "35% of the county auditor's appraised (market) value. Farmland enrolled in CAUV is valued on what the land earns from farming instead."
       - label: "Mills."
-        text: "Rates are quoted in mills: dollars of tax per $1,000 of taxable value."
+        text: "Rates are quoted in mills: dollars of tax per $1,000 of taxable value (so 10 mills is a 1% tax on taxable value)."
       - label: "Inside and voted millage."
         text: "Up to 10 mills are levied without a vote (inside millage). The rest were approved by voters."
       - label: "Reduction factors (HB 920)."
