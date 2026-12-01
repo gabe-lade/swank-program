@@ -626,8 +626,12 @@
     if (+ty !== base && !(c.table_year_ty2025 >= base - 1)) return { share: 0, status: "unknown" };
     var share = rate.basis === "district" ? (rate.district ? rate.district.icc : 0) : (+c.icc_share || 0);
     if (!(share > 0)) return { share: 0, status: "none" };
+    if (ICC_NOT_ON_BILLS[String(+c.number)] && +ty === base) return { share: 0, status: "notonbill", certified: share };
     return { share: share, status: "applied" };
   }
+  // Counties whose tax year 2025 bills do not show the certified credit. Franklin: the PI's own TY2025 bill
+  // (district 25-00180) shows equal halves of $5,779.38 with no credit line, as do two other Hilliard parcels (2026-12-01).
+  var ICC_NOT_ON_BILLS = { "25": true };
   // The credit as a share of the district's school (school district + JVSD) taxes combined.
   function iccSchoolShare(d) { return d && d.icc > 0 && d.school_mills > 0 ? d.icc * d.mills / d.school_mills : 0; }
   // The table row's wording: each unit's own factor is the credit's share of that unit's tax.
@@ -654,6 +658,8 @@
       pct(red.share, 1) + " lower than the tax before the rollback here. State law lowers the credit by the amount of the cut" + (red.zero ? ", which takes the school district's credit to zero" : "; the credit shown already reflects that") + " (R.C. 319.303(F))." : "";
     if (r.iccStatus === "unknown")
       return { status: "unknown", text: c.name + " County reappraises or updates values in " + nextTy + ", when the Inflation Cap Credit (H.B. 186) on school taxes is figured again. The " + nextTy + " credit is not known yet, so this estimate leaves it out." + redText };
+    if (r.iccStatus === "notonbill")
+      return { status: "notonbill", text: "The state certified an Inflation Cap Credit (H.B. 186) on school taxes for " + c.name + " County for tax year " + cur + ", but the county's " + cur + " bills we checked do not show it, so this estimate leaves it out." + redText };
     if (r.iccStatus !== "applied") return red ? { status: "reduction", text: redText.slice(1) } : null;
     var keep = +r.ty === nextTy ? " The law keeps " + c.name + " County's " + cur + " credit factors for tax year " + nextTy + ", but a factor can change if the school district or the county budget commission cuts a levy (R.C. 319.303(F))." : "";
     if (r.rate.basis === "district")
