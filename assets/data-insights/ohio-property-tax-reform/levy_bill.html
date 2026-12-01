@@ -28,10 +28,10 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-<script src="data/authority_layers.js?v=2026-12-01f" defer></script>
-<script src="data/taxing_districts.js?v=2026-12-01f" defer></script>
-<script src="data/levy_bill.js?v=2026-12-01f" defer></script>
-<script src="js/levy_engine.js?v=2026-12-01f" defer></script>
+<script src="data/authority_layers.js?v=2026-12-01g" defer></script>
+<script src="data/taxing_districts.js?v=2026-12-01g" defer></script>
+<script src="data/levy_bill.js?v=2026-12-01g" defer></script>
+<script src="js/levy_engine.js?v=2026-12-01g" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -225,7 +225,7 @@
 (function () {
 function boot() {
 // If the data or the engine failed to load, say so in the panel instead of failing silently.
-var ASSET_V = "2026-12-01f";   // keep equal to the ?v= on the script tags above
+var ASSET_V = "2026-12-01g";   // keep equal to the ?v= on the script tags above
 window.__levyAssetV = ASSET_V;
 var E = window.LEVYE, B = window.OH_LEVY_BILL;
 var $ = function (id) { return document.getElementById(id); };
@@ -248,6 +248,12 @@ var st = { id: null, place: "", countyLabel: "", approx: null, type: "owner", hs
 // existing parcel, so the sentence says "may".
 var NEW_VALUE_NOTE = "The credit is for property that was already subject to the district’s tax when the county last reappraised or updated (R.C. 319.303(A)(1)(d); (A)(2)(d) for business property, which also leaves out vacant property). New construction and other added value since then may not get it, so a bill with new value can show a smaller credit.";
 var EXAMPLE_SPOT = { lat: 40.0005, lng: -83.0145 };   // the Oval, Ohio State University, Columbus
+// Who pays the bill: the reader for an owner-occupied home; the property owner for a rental, farm or business, since a
+// renter or tenant farmer reading "you" would take it as their own cost.
+function payer() {
+  return st.type === "owner" ? { Pay: "What you pay", pays: "you pay", your: "your " }
+    : { Pay: "What the owner pays", pays: "the owner pays", your: "the owner’s " };
+}
 var DEFAULTS = { owner: "250,000", rental: "250,000", farm: "50,000", commercial: "500,000" };
 
 function currentOpts() {
@@ -310,8 +316,8 @@ function ledgerHTML(b, o) {
   if (ic.applied > 0) after += '<p class="small">' + esc(NEW_VALUE_NOTE) + "</p>";
   if (ic.business && ic.certified > 0) after += '<p class="small">Commercial property gets neither the 10% nor the 2.5% credit, but it can get the Inflation Cap Credit, which has its own business factor.</p>';
   return '<p class="small">' + esc(basis) + "</p>" +
-    '<div class="tw"><table class="ledger"><caption class="sr-only">How the tax charged by the levies becomes what you pay</caption><tbody>' + body + "</tbody>" +
-    '<tfoot><tr><th scope="row">What you pay</th><td class="n">' + usd2(b.net) + "</td></tr></tfoot></table></div>" + after;
+    '<div class="tw"><table class="ledger"><caption class="sr-only">How the tax charged by the levies becomes ' + payer().Pay.toLowerCase() + '</caption><tbody>' + body + "</tbody>" +
+    '<tfoot><tr><th scope="row">' + payer().Pay + '</th><td class="n">' + usd2(b.net) + "</td></tr></tfoot></table></div>" + after;
 }
 
 // "What these governments receive for this property" = what the owner pays plus what the state pays them in credits.
@@ -320,14 +326,14 @@ function receiveDetail(b) {
   if (b.cls === "I") credits.push("10% non-business");
   if (E.TYPES[b.type].oo) credits.push("2.5% owner-occupancy");
   if (b.homestead.on) credits.push("homestead exemption");
-  var d = b.statePays < 0.5 ? "all of it is what you pay: " + usd(b.net) + ", with no state credits for this property"
-    : "your " + usd(b.net) + " plus " + usd(b.statePays) + " the state pays them in credits (" + credits.join(", ") + ")";
+  var d = b.statePays < 0.5 ? "all of it is " + payer().Pay.toLowerCase() + ": " + usd(b.net) + ", with no state credits for this property"
+    : payer().your + usd(b.net) + " plus " + usd(b.statePays) + " the state pays them in credits (" + credits.join(", ") + ")";
   if (b.icc.fullBase > 0.5) d += ", after the " + usd(b.icc.fullBase) + " Inflation Cap Credit";
   return d;
 }
 function totalsHTML(b) {
   return '<div class="cards">' +
-    '<div class="card pay"><div class="lab">What you pay, tax year 2025 (net of credits)</div><div class="big">' + usd(b.net) + ' <span class="small">a year</span></div></div>' +
+    '<div class="card pay"><div class="lab">' + payer().Pay + ', tax year 2025 (net of credits)</div><div class="big">' + usd(b.net) + ' <span class="small">a year</span></div></div>' +
     '<div class="card"><div class="lab"><b>What these governments receive for this property</b>: ' + esc(receiveDetail(b)) + "</div>" +
     '<div class="big">' + usd(b.collect) + ' <span class="small">a year</span></div></div></div>';
 }
@@ -398,7 +404,7 @@ function scheduleHTML(b, o, id) {
     (b.cls === "I" ? row("Non-business credit (rate shown)", function (s) { return negd(s.nb) + " (" + pct(s.nbRate, 1) + ")"; }) : "") +
     (t.oo ? row("Owner-occupancy credit (rate shown)", function (s) { return negd(s.oo) + " (" + pct(s.ooRate, 2) + ")"; }) : "") +
     (hasIcc ? row("Inflation Cap Credit", function (s) { return s.iccUnknown ? "not known yet" : negd(s.icc); }) : "") +
-    row("What you pay", function (s) { return "<b>" + usd(s.pay) + "</b>"; }) +
+    row(payer().Pay, function (s) { return "<b>" + usd(s.pay) + "</b>"; }) +
     row("Change from 2025", function (s) { var dlt = s.pay - base; return s.year === 2025 ? "—" : (dlt >= 0 ? "+" : "−") + usd(Math.abs(dlt)); });
   var intro = b.cls === "II"
     ? "Commercial, industrial and apartment property gets neither the 10% nor the 2.5% credit, so only the Inflation Cap Credit can change this bill."
@@ -410,7 +416,7 @@ function scheduleHTML(b, o, id) {
   var why = "";
   if (anyUnknown) {
     var last = ic.lastYear, county = d_county(b);
-    why = '<p class="small">“Not known yet” means the state has not certified the Inflation Cap Credit for that year, so we leave it out. A county’s credit holds through its reappraisal or update year plus two (R.C. 319.303(B)(1); H.B. 186 section 4(C)-(D)). ' + esc(county) + " County’s was in " + (last - 2) + ", so the credit runs through " + last + ". The “What you pay” and “Change from 2025” rows for later years therefore include losing it.</p>";
+    why = '<p class="small">“Not known yet” means the state has not certified the Inflation Cap Credit for that year, so we leave it out. A county’s credit holds through its reappraisal or update year plus two (R.C. 319.303(B)(1); H.B. 186 section 4(C)-(D)). ' + esc(county) + " County’s was in " + (last - 2) + ", so the credit runs through " + last + ". The “" + payer().Pay + "” and “Change from 2025” rows for later years therefore include losing it.</p>";
   }
   var cap = "Tax year 2025 rates held fixed; not a forecast. The same levies at each year’s credit percentages (H.B. 186, LSC Final Analysis, Jan. 16, 2026). Real rates will differ.";
   // Under about 600 px the table is shown stacked by year (one block per year) so nothing is clipped; the table stays for wider screens.
@@ -418,7 +424,7 @@ function scheduleHTML(b, o, id) {
   if (b.cls === "I") rowsDef.push(["Non-business credit (rate shown)", function (s) { return negd(s.nb) + " (" + pct(s.nbRate, 1) + ")"; }]);
   if (t.oo) rowsDef.push(["Owner-occupancy credit (rate shown)", function (s) { return negd(s.oo) + " (" + pct(s.ooRate, 2) + ")"; }]);
   if (hasIcc) rowsDef.push(["Inflation Cap Credit", function (s) { return s.iccUnknown ? "not known yet" : negd(s.icc); }]);
-  rowsDef.push(["What you pay", function (s) { return "<b>" + usd(s.pay) + "</b>"; }]);
+  rowsDef.push([payer().Pay, function (s) { return "<b>" + usd(s.pay) + "</b>"; }]);
   rowsDef.push(["Change from 2025", function (s) { var dlt = s.pay - base; return s.year === 2025 ? "—" : (dlt >= 0 ? "+" : "−") + usd(Math.abs(dlt)); }]);
   var stack = sch.map(function (s) {
     return '<section class="yr"><h3>' + (s.year === 2025 ? "2025 (this estimate)" : s.year) + "</h3><dl>" +
@@ -431,9 +437,9 @@ function scheduleHTML(b, o, id) {
   if (t.oo) statePaid.push("owner-occupancy credit");
   if (b.homestead.on) statePaid.push("homestead exemption");
   var who = statePaid.length
-    ? "The state keeps paying the " + statePaid.join(" and ") + " to the governments, so for " + (statePaid.length > 1 ? "those" : "that") + " only what you pay changes."
+    ? "The state keeps paying the " + statePaid.join(" and ") + " to the governments, so for " + (statePaid.length > 1 ? "those" : "that") + " only " + payer().Pay.toLowerCase() + " changes."
     : "The state pays no credit to the governments for this property.";
-  if (hasIcc) who += " The Inflation Cap Credit is not paid by the state: it lowers what the school district receives as well as what you pay.";
+  if (hasIcc) who += " The Inflation Cap Credit is not paid by the state: it lowers what the school district receives as well as " + payer().Pay.toLowerCase() + ".";
   return '<p>' + esc(intro + hsNote) + "</p>" +
     '<p class="small sched-cap">' + esc(cap) + "</p>" +
     '<div class="tw sched-table" tabindex="0" role="region" aria-label="2026-29 credit schedule table"><table><caption class="sr-only">' + esc(cap) + "</caption>" + head + "<tbody>" + body + "</tbody></table></div>" +
@@ -458,7 +464,8 @@ function cavHTML(b, id) {
     items.push("The homestead exemption is for owners who qualify by age or disability, generally with an income of " + usd(E.HOMESTEAD.income_limit) + " or less for tax year 2025 (modified Ohio adjusted gross income). Some owners qualify with no income limit or for a larger amount; the county auditor decides eligibility. It is applied as " + usd(E.HOMESTEAD.amount) + " of market value (" + usd(E.HOMESTEAD.taxable) + " taxable) off the value before the levies; we also figure the credits on that smaller base. Source: " + E.HOMESTEAD.source + ".");
   }
   if (b.type === "farm") items.push("A farm's taxable value comes from the county auditor's card, not from the market value. Enter the land only. Run the house and homesite separately as an owner-occupied home.");
-  items.push("This is not your tax bill. The county auditor is the source of record for your valuation, levies and credits.");
+  items.push("This is not a tax bill. The county auditor is the source of record for the property’s valuation, levies and credits.");
+  if (st.type === "rental") items.push("A rental’s tax bill goes to the owner. How much of it reaches tenants through rent depends on the local rental market and is not shown here.");
   items.push("Sources: Ohio Department of Taxation tax year 2025 rates (rates25.xlsx, levy by levy) and H.B. 186 Inflation Cap Credit factors (DTE Form 186). Map tiles © Esri, HERE, Garmin, OpenStreetMap contributors.");
   return '<ul class="cav">' + items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
 }
@@ -477,8 +484,8 @@ function approxHTML(a, o) {
   return '<div class="note warn"><p><b>Approximate.</b> This spot could not be matched to one taxing district (about 3% of spots on the map), so there is no levy-by-levy list.</p>' +
     "<p>The table sums each government’s typical (median) effective rate: county, school district and city or township. It leaves out the library, career center and other special districts. The state credits are a flat share (about 10%) rather than figured levy by levy." + esc(extra) + " Try a nearby point for the full list.</p></div>" +
     '<div class="tw"><table><caption>Typical effective rates here, tax year 2025</caption><thead><tr><th scope="col">Government</th><th scope="col" class="n">Effective mills</th><th scope="col" class="n">Tax</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-    '<div class="cards"><div class="card pay"><div class="lab">Roughly what you pay (about 10% credit for homes and farms)</div><div class="big">' + usd(a.net) + ' <span class="small">a year</span></div></div>' +
-    '<div class="card"><div class="lab"><b>What these governments receive for this property</b>: what you pay plus the state’s credits (about)</div><div class="big">' + usd(a.collect) + ' <span class="small">a year</span></div></div></div>';
+    '<div class="cards"><div class="card pay"><div class="lab">Roughly ' + payer().Pay.toLowerCase() + ' (about 10% credit for homes and farms)</div><div class="big">' + usd(a.net) + ' <span class="small">a year</span></div></div>' +
+    '<div class="card"><div class="lab"><b>What these governments receive for this property</b>: ' + payer().Pay.replace(/^What /, "what ") + ' plus the state’s credits (about)</div><div class="big">' + usd(a.collect) + ' <span class="small">a year</span></div></div></div>';
 }
 
 var lastSummary = "";
@@ -517,7 +524,7 @@ function render() {
   if (!st.id) {
     var a = E.approxBill(st.approx, o);
     head.hidden = false;
-    head.innerHTML = '<div class="lab">Roughly what you pay, tax year 2025 (approximate)</div><div class="big">' + usd(a.net) + '</div><div class="sub">a year, from typical rates at this spot</div>';
+    head.innerHTML = '<div class="lab">Roughly ' + payer().Pay.toLowerCase() + ', tax year 2025 (approximate)</div><div class="big">' + usd(a.net) + '</div><div class="sub">a year, from typical rates at this spot</div>';
     out.innerHTML = "<h2>An approximate bill</h2>" + approxHTML(a, o);
     lastSummary = (st.place || "This spot") + ", approximate: about " + usd(a.net) + " a year after credits; with the state's credits, these governments receive about " + usd(a.collect) + ".";
     $("lb-status").textContent = lastSummary;
@@ -526,15 +533,15 @@ function render() {
 
   var b = E.computeBill(B, st.id, o);
   head.hidden = false;
-  head.innerHTML = '<div class="lab">What you pay, tax year 2025</div><div class="big">' + usd(b.net) + '</div><div class="sub">a year, after the state credits, for ' + esc(t.phrase) + "</div>";
+  head.innerHTML = '<div class="lab">' + payer().Pay + ', tax year 2025</div><div class="big">' + usd(b.net) + '</div><div class="sub">a year, after the state credits, for ' + esc(t.phrase) + "</div>";
   out.innerHTML =
-    "<h2>Your bill, and what the governments receive</h2>" + totalsHTML(b) + ledgerHTML(b, o) +
+    "<h2>" + (st.type === "owner" ? "Your bill" : "This property’s bill") + ", and what the governments receive</h2>" + totalsHTML(b) + ledgerHTML(b, o) +
     "<h2>What the bill pays for</h2>" + purposeHTML(b) +
     "<h2>Inside and voted millage</h2>" + splitHTML(b) +
     "<h2>Levy by levy</h2>" + levyTableHTML(b) +
     "<h2>2026-29: how the state’s credits change</h2>" + scheduleHTML(b, o, st.id) +
     '<details class="about" open><summary>Caveats and sources</summary>' + cavHTML(b, st.id) + "</details>";
-  lastSummary = (st.place || b.district.name) + ", " + (st.countyLabel || "") + ": you pay about " + usd(b.net) + " a year after credits on " + b.rows.length + " levies; with the state's credits, these governments receive about " + usd(b.collect) + ".";
+  lastSummary = (st.place || b.district.name) + ", " + (st.countyLabel || "") + ": " + payer().pays + " about " + usd(b.net) + " a year after credits on " + b.rows.length + " levies; with the state's credits, these governments receive about " + usd(b.collect) + ".";
   $("lb-status").textContent = lastSummary;
   syncFrameHeight();
 }
