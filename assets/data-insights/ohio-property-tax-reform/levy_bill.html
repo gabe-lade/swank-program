@@ -28,10 +28,10 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-<script src="data/authority_layers.js?v=2026-12-01i" defer></script>
-<script src="data/taxing_districts.js?v=2026-12-01i" defer></script>
-<script src="data/levy_bill.js?v=2026-12-01i" defer></script>
-<script src="js/levy_engine.js?v=2026-12-01i" defer></script>
+<script src="data/authority_layers.js?v=2026-12-01j" defer></script>
+<script src="data/taxing_districts.js?v=2026-12-01j" defer></script>
+<script src="data/levy_bill.js?v=2026-12-01j" defer></script>
+<script src="js/levy_engine.js?v=2026-12-01j" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -220,7 +220,7 @@
 (function () {
 function boot() {
 // If the data or the engine failed to load, say so in the panel instead of failing silently.
-var ASSET_V = "2026-12-01i";   // keep equal to the ?v= on the script tags above
+var ASSET_V = "2026-12-01j";   // keep equal to the ?v= on the script tags above
 window.__levyAssetV = ASSET_V;
 var E = window.LEVYE, B = window.OH_LEVY_BILL;
 var $ = function (id) { return document.getElementById(id); };
@@ -408,12 +408,14 @@ function scheduleHTML(b, o, id) {
       : (t.oo ? "The 10% non-business credit on homes falls to zero by tax year 2029, while the owner-occupancy credit rises from 2.5% to 15.38%. Together, an owner-occupied home's credits go from 12.5% to 15.38% of the tax from qualifying levies."
               : "The 10% non-business credit on homes falls to zero by tax year 2029, and a rental gets no owner-occupancy credit."));
   var hsNote = b.homestead.on ? " The homestead exemption is held at the tax year 2025 amount." : "";
+  // The assumption goes first and in full-size text: only the credit percentages change here.
+  var assume = "This holds the property’s value and its 2025 levies fixed and changes only the credits. Real bills will also change with reappraisals, new, renewed or expiring levies, and the state’s reduction factors, so this is not a forecast. ";
   var why = "";
   if (anyUnknown) {
     var last = ic.lastYear, county = d_county(b);
     why = '<p class="small">“Not known yet” means the state has not certified the Inflation Cap Credit for that year, so we leave it out. A county’s credit holds through its reappraisal or update year plus two (R.C. 319.303(B)(1); H.B. 186 section 4(C)-(D)). ' + esc(county) + " County’s was in " + (last - 2) + ", so the credit runs through " + last + ". The “" + payer().Pay + "” and “Change from 2025” rows for later years therefore include losing it.</p>";
   }
-  var cap = "Tax year 2025 rates held fixed; not a forecast. The same levies at each year’s credit percentages (H.B. 186, LSC Final Analysis, Jan. 16, 2026). Real rates will differ.";
+  var cap = "The same 2025 levies and value at each year’s credit percentages (H.B. 186, LSC Final Analysis, Jan. 16, 2026).";
   // Under about 600 px the table is shown stacked by year (one block per year) so nothing is clipped; the table stays for wider screens.
   var rowsDef = [["Tax from the levies", function (s) { return usd(s.gross); }]];
   if (b.cls === "I") rowsDef.push(["Non-business credit (rate shown)", function (s) { return negd(s.nb) + " (" + pct(s.nbRate, 1) + ")"; }]);
@@ -435,7 +437,7 @@ function scheduleHTML(b, o, id) {
     ? "The state keeps paying the " + statePaid.join(" and ") + " to the governments, so for " + (statePaid.length > 1 ? "those" : "that") + " only " + payer().Pay.toLowerCase() + " changes."
     : "The state pays no credit to the governments for this property.";
   if (hasIcc) who += " The Inflation Cap Credit is not paid by the state: it lowers what the school district receives as well as " + payer().Pay.toLowerCase() + ".";
-  return '<p>' + esc(intro + hsNote) + "</p>" +
+  return '<p>' + esc(assume + intro + hsNote) + "</p>" +
     '<p class="small sched-cap">' + esc(cap) + "</p>" +
     '<div class="tw sched-table" tabindex="0" role="region" aria-label="2026-29 credit schedule table"><table><caption class="sr-only">' + esc(cap) + "</caption>" + head + "<tbody>" + body + "</tbody></table></div>" +
     '<div class="sched-stack" aria-label="2026-29 credit schedule, by year">' + stack + "</div>" + why +
