@@ -28,10 +28,10 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-<script src="data/authority_layers.js?v=2026-12-01g" defer></script>
-<script src="data/taxing_districts.js?v=2026-12-01g" defer></script>
-<script src="data/levy_bill.js?v=2026-12-01g" defer></script>
-<script src="js/levy_engine.js?v=2026-12-01g" defer></script>
+<script src="data/authority_layers.js?v=2026-12-01i" defer></script>
+<script src="data/taxing_districts.js?v=2026-12-01i" defer></script>
+<script src="data/levy_bill.js?v=2026-12-01i" defer></script>
+<script src="js/levy_engine.js?v=2026-12-01i" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -84,10 +84,6 @@
   .field-note { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); margin: 6px 0 0; min-height: 0; }
   .field-note:empty { display: none; }
   .field-note.err { color: #8A4A0A; }
-  .head-pay { margin-top: 12px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-  .head-pay .lab { font-size: 12.5px; color: var(--ink-2); }
-  .head-pay .big { font-family: var(--f-head); font-weight: 600; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; }
-  .head-pay .sub { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
   .lb-pick { margin-top: 10px; }
   .lb-pick label.f { margin: 8px 0 3px; }
   .lb-alt { margin: 6px 0 10px; padding: 8px 10px; background: #FDEEDE; border-radius: 8px; font-size: 13px; line-height: 1.45; color: #5B3206; }
@@ -182,18 +178,6 @@
     <div class="lb-panel-head"><h1 class="lb-kicker">Your property tax bill, levy by levy</h1></div>
     <div class="lb-body">
       <div class="lb-fail" id="lb-fail" role="alert"></div>
-      <p class="lb-hint top" id="lb-hint">Click anywhere in Ohio, pan to the crosshair and press Enter, or choose from the list below. Then enter a value and a property type to see the tax year 2025 bill, levy by levy.</p>
-      <div class="lb-pick">
-        <label class="f" for="lb-county">Or choose from a list: county</label>
-        <select id="lb-county"><option value="">Choose a county</option></select>
-        <label class="f" for="lb-district">Taxing district</label>
-        <select id="lb-district" disabled><option value="">Choose a county first</option></select>
-        <p class="sel-full" id="lb-district-full"></p>
-      </div>
-      <div class="loc" id="loc"></div>
-      <div class="dname empty" id="dname">Click a spot on the map</div>
-      <p class="dnote" id="dnote"></p>
-      <div class="lb-alt" id="lb-alt-wrap" hidden><label for="lb-alt">Pick your taxing district</label><select id="lb-alt"></select><p class="sel-full" id="lb-alt-full"></p></div>
       <fieldset class="fields">
         <legend class="sr-only">Property</legend>
         <label class="f" for="lb-type">Property type</label>
@@ -209,7 +193,18 @@
         <p class="field-note" id="lb-value-note"></p>
         <label class="hsrow" id="lb-hs-row" for="lb-hs"><input id="lb-hs" type="checkbox"/><span id="lb-hs-text">Homestead exemption</span></label>
       </fieldset>
-      <div class="head-pay" id="lb-head" hidden></div>
+      <p class="lb-hint top" id="lb-hint">Click anywhere in Ohio, pan to the crosshair and press Enter, or choose from the list below.</p>
+      <div class="lb-pick">
+        <label class="f" for="lb-county">Or choose from a list: county</label>
+        <select id="lb-county"><option value="">Choose a county</option></select>
+        <label class="f" for="lb-district">Taxing district</label>
+        <select id="lb-district" disabled><option value="">Choose a county first</option></select>
+        <p class="sel-full" id="lb-district-full"></p>
+      </div>
+      <div class="loc" id="loc"></div>
+      <div class="dname empty" id="dname">Click a spot on the map</div>
+      <p class="dnote" id="dnote"></p>
+      <div class="lb-alt" id="lb-alt-wrap" hidden><label for="lb-alt">Pick your taxing district</label><select id="lb-alt"></select><p class="sel-full" id="lb-alt-full"></p></div>
     </div>
   </aside>
 </div>
@@ -225,7 +220,7 @@
 (function () {
 function boot() {
 // If the data or the engine failed to load, say so in the panel instead of failing silently.
-var ASSET_V = "2026-12-01g";   // keep equal to the ?v= on the script tags above
+var ASSET_V = "2026-12-01i";   // keep equal to the ?v= on the script tags above
 window.__levyAssetV = ASSET_V;
 var E = window.LEVYE, B = window.OH_LEVY_BILL;
 var $ = function (id) { return document.getElementById(id); };
@@ -490,7 +485,7 @@ function approxHTML(a, o) {
 
 var lastSummary = "";
 function render() {
-  var out = $("lb-out"), head = $("lb-head"), vnote = $("lb-value-note");
+  var out = $("lb-out"), vnote = $("lb-value-note");
   var t = E.TYPES[st.type];
   // labels and the homestead checkbox follow the property type
   $("lb-value-label").textContent = t.market ? "Appraised (market) value" : "Taxable value from the auditor's card";
@@ -514,17 +509,15 @@ function render() {
   else if (st.type === "commercial") vnote.textContent = "Commercial, industrial and apartment property (4 or more units) is taxed at the Class II rates. It gets neither the 10% nor the 2.5% credit, but it can get the Inflation Cap Credit.";
 
   if (!st.id && !st.approx) {
-    head.hidden = true; out.innerHTML = ""; $("lb-placeholder").style.display = "block";
+    out.innerHTML = ""; $("lb-placeholder").style.display = "block";
     lastSummary = ""; $("lb-status").textContent = "";
     syncFrameHeight(); return;
   }
   $("lb-placeholder").style.display = "none";
-  if (o.error) { head.hidden = true; out.innerHTML = '<div class="note warn"><p>' + esc(o.error) + ".</p></div>"; $("lb-status").textContent = o.error; syncFrameHeight(); return; }
+  if (o.error) { out.innerHTML = '<div class="note warn"><p>' + esc(o.error) + ".</p></div>"; $("lb-status").textContent = o.error; syncFrameHeight(); return; }
 
   if (!st.id) {
     var a = E.approxBill(st.approx, o);
-    head.hidden = false;
-    head.innerHTML = '<div class="lab">Roughly ' + payer().Pay.toLowerCase() + ', tax year 2025 (approximate)</div><div class="big">' + usd(a.net) + '</div><div class="sub">a year, from typical rates at this spot</div>';
     out.innerHTML = "<h2>An approximate bill</h2>" + approxHTML(a, o);
     lastSummary = (st.place || "This spot") + ", approximate: about " + usd(a.net) + " a year after credits; with the state's credits, these governments receive about " + usd(a.collect) + ".";
     $("lb-status").textContent = lastSummary;
@@ -532,8 +525,6 @@ function render() {
   }
 
   var b = E.computeBill(B, st.id, o);
-  head.hidden = false;
-  head.innerHTML = '<div class="lab">' + payer().Pay + ', tax year 2025</div><div class="big">' + usd(b.net) + '</div><div class="sub">a year, after the state credits, for ' + esc(t.phrase) + "</div>";
   out.innerHTML =
     "<h2>" + (st.type === "owner" ? "Your bill" : "This property’s bill") + ", and what the governments receive</h2>" + totalsHTML(b) + ledgerHTML(b, o) +
     "<h2>What the bill pays for</h2>" + purposeHTML(b) +
@@ -791,7 +782,7 @@ function identify(lat, lng) {
     var note = "ODT taxing district " + id + ". School district: " + E.pretty(d.sd_name) + ".";
     // Several records still fit this spot: say so (a gap under 1 mill is not worth a chooser).
     var alts = (m.alts && m.spread > 1) ? m.alts : null;
-    if (alts) note += " " + alts.length + " taxing districts overlap this spot in our map data, with Class I rates up to " + mills(m.spread, 1) + " mills apart. We show the one with the most property; if yours is different, pick it from the list below.";
+    if (alts) note += " " + alts.length + " districts overlap here; we show the one with the most property.";
     if (rec && rec.city && rec.township) note += " This part of " + E.pretty(rec.city.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); })) + " is still in " + E.pretty(rec.township.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); })) + " Township, so it pays township levies too.";
     // The same district shows the same name from a map click and from the list (the ODT district name, expanded for reading).
     var shown = E.pretty(d.name);
@@ -874,7 +865,7 @@ else fail("The map could not load. Check your connection and reload the page; if
   else if (store && isFinite(qLat) && isFinite(qLng)) identify(qLat, qLng);
   else if (store) {
     identify(EXAMPLE_SPOT.lat, EXAMPLE_SPOT.lng);
-    $("lb-hint").textContent = "Showing an example: a " + $("lb-value").value.replace(/^/, "$") + " home near Ohio State's campus in Columbus. Click anywhere in Ohio, pan to the crosshair and press Enter, or choose from the list below to see another spot. Then enter a value and a property type.";
+    $("lb-hint").textContent = "Showing an example: a " + $("lb-value").value.replace(/^/, "$") + " home near Ohio State's campus. Click anywhere in Ohio, pan to the crosshair and press Enter, or choose from the list below.";
   } else render();
 })();
 
