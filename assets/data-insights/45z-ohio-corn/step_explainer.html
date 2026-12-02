@@ -13,7 +13,9 @@
      intake at g kg CO2e cut per bushel lowers the score by s × g ÷ (2.9 gal/bu × 0.07633 mmBTU/gal)
      points. Credit = 2026 rate × 0.1 × steps, one step per 5-point line crossed below 47.5
      (§45Z rounds (50 − score)/50 to the nearest 0.1). Data: ./data/45z_plants_data.js
-     (code/09_plant_page_data.R): need.g_nt, intake_bu, step_value_usd. Same-origin only: sizes
+     (code/09_plant_page_data.R): need.g_nt, intake_bu, step_value_usd. Green marks under the share
+     slider: nearby supply from section 4c's central case (supply["r0.5"].cc.census nteq_half_bu and
+     nteq_bu, no-till-equivalent bushels at this plant's g_nt) divided by intake. Same-origin only: sizes
      its own iframe. -->
 
 <script src="data/45z_plants_data.js"></script>
@@ -27,7 +29,7 @@
   #wrap { max-width: 900px; margin: 0 auto; padding: 20px 24px 18px; }
   .note { font-size: 12.5px; line-height: 1.5; color: #6C6A64; margin: 10px 0 0; }
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #BB0000; outline-offset: 2px; }
-  .ctl { display: grid; grid-template-columns: minmax(160px, 220px) 1fr 1fr; gap: 12px 22px; align-items: end; margin: 0 0 12px; }
+  .ctl { display: grid; grid-template-columns: minmax(160px, 220px) 1fr 1fr; gap: 12px 22px; align-items: start; margin: 0 0 12px; }
   .field .lbl { display: block; font-size: 12px; font-weight: 600; color: #56534D; margin: 0 0 4px; }
   .field .val { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #BB0000; font-weight: 500; }
   select { width: 100%; min-height: 36px; border: 1px solid #D8D3CA; border-radius: 7px; padding: 6px 8px; font-family: inherit; font-size: 13px; color: #33302B; background: #fff; }
@@ -35,6 +37,19 @@
   .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
   .presets button { border: 1px solid #D8D3CA; background: #fff; border-radius: 7px; padding: 4px 8px; font-family: inherit; font-size: 11.5px; font-weight: 600; color: #56534D; cursor: pointer; }
   .presets button:hover { background: #F4F1EB; }
+  /* Nearby-supply marks under the share slider (section 4c's central case) */
+  .slider-wrap { position: relative; }
+  .ticks { position: relative; height: 18px; margin: 0 0 2px; }
+  .tick { position: absolute; top: 0; transform: translateX(-50%); font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #2F6B3A; white-space: nowrap; }
+  .tick.r { transform: translateX(0); } .tick.l { transform: translateX(-100%); }
+  .tick.r::before { margin: 0 auto 1px 0; } .tick.l::before { margin: 0 0 1px auto; }
+  .tick::before { content: ""; display: block; width: 2px; height: 6px; background: #2F6B3A; margin: 0 auto 1px; }
+  .presets.supply button { border-color: #B9D3BD; color: #2F6B3A; }
+  .presets.supply .suplbl { font-size: 11.5px; color: #2F6B3A; align-self: center; }
+  [hidden] { display: none !important; }
+  .supply-line { margin: 8px 0 0; color: #2F6B3A; }
+  .presets.supply button:hover { background: #EEF5EF; }
+  .presets.supply button.on { background: #2F6B3A; border-color: #2F6B3A; color: #fff; }
 
   svg { display: block; width: 100%; height: auto; overflow: visible; }
   .ax { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; fill: #75726B; }
@@ -68,12 +83,13 @@
     <div class="field"><label class="lbl" for="start">Its score before documented corn (what-if): <span class="val" id="startv"></span></label>
       <input type="range" id="start" min="35" max="52" step="0.1" value="47.4">
       <div class="presets" role="group" aria-label="Starting score presets"><button data-s="47.4">Just earned a step</button><button data-s="45">Halfway through</button><button data-s="43">Near the next line</button><button data-s="49">Not yet earning</button></div></div>
-    <div class="field"><label class="lbl" for="share">Share of its corn that is documented no-till: <span class="val" id="sharev"></span></label>
-      <input type="range" id="share" min="0" max="100" step="1" value="0"></div>
+    <div class="field"><label class="lbl" for="share">Share of its corn that is documented no-till, or the equivalent: <span class="val" id="sharev"></span></label>
+      <div class="slider-wrap"><input type="range" id="share" min="0" max="100" step="any" value="0" aria-describedby="supplynote"><div class="ticks" id="ticks" aria-hidden="true"></div></div>
+      <div class="presets supply" id="supbtns" role="group" aria-labelledby="suplbl"><span class="suplbl" id="suplbl">Set to this plant's share of the qualifying corn nearby:</span><button data-sup="half" aria-pressed="false">Half documented</button><button data-sup="all" aria-pressed="false">All documented</button></div></div>
   </div>
   <svg id="chart" viewBox="0 0 860 300" role="img" aria-labelledby="charttitle"><title id="charttitle">The 45Z credit per gallon rises in steps as a plant's carbon score falls</title></svg>
   <div class="readout" id="readout" aria-live="polite"></div>
-  <p class="note">No plant publishes its score, so the starting score is a what-if (section 4b shows what public evidence suggests for each plant). A documented no-till bushel's carbon cut is the average in each plant's area at 0.95 lb of nitrogen per bushel harvested; a cover crop as well cuts about 1.6 times as much, so fewer bushels do the same job. 2026 credit of $1.09 a gallon at full rate; plants at nameplate capacity, 2.9 gallons per bushel.</p>
+  <p class="note">No plant publishes its score, so the starting score is a what-if (section 4b shows what public evidence suggests for each plant). A documented no-till bushel's carbon cut is the average in each plant's area at 0.95 lb of nitrogen per bushel harvested; a cover crop as well cuts about 1.6 times as much, so fewer bushels do the same job. 2026 credit of $1.09 a gallon at full rate; plants at nameplate capacity, 2.9 gallons per bushel. <span id="supplynote">Green marks: this plant's share of the qualifying corn within 50 miles (split with overlapping plants by size), counted as no-till bushels by the carbon it cuts, as a share of what the plant buys, if half or all of it were documented; section 4c's central case (2022 Census baseline). Feed, export and other buyers aren't counted, and a plant could also outbid its neighbors or buy farther away.</span></p>
 </div>
 <noscript><p style="padding:16px">The chart needs JavaScript.</p></noscript>
 
@@ -89,6 +105,9 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const fmtM = (v) => (v / 1e6).toFixed(1) + "M";
   const fmtUSD = (v) => "$" + (v / 1e6).toFixed(1) + "M";
+  // Scores within 0.05 of a line get two decimals, so 42.47 isn't shown as "42.5" (which earns nothing)
+  const sc = (x) => (LINES.some(l => Math.abs(x - l) < 0.05 && Math.abs(x - l) > 1e-9) ? x.toFixed(2) : x.toFixed(1));
+  const pctTxt = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1));
   const steps = (ci) => LINES.filter(l => ci < l - 1e-9).length;      // one step per line crossed
   const credit = (ci) => RATE * 0.1 * steps(ci);                      // $ per gallon
   const nextLine = (ci) => LINES.filter(l => l < ci + 1e-9)[0];       // first line at or below the score
@@ -129,10 +148,12 @@
     const n0 = steps(start), n1 = steps(ci);
     const bu = share * p.intake_bu;
     const nl = nextLine(start);
-    const toNext = nl != null ? (start - nl) / ptsFull : null;        // share of intake to reach the next line
+    // share of intake to get just past the next line (the credit needs the score strictly below it)
+    const toNext = nl != null ? (start - nl + 0.01) / ptsFull : null;
     const fullStep = 5 / ptsFull;                                     // share of intake for a whole 5-point step
+    const sup = supplyShares(p);
     $("startv").textContent = start.toFixed(1);
-    $("sharev").textContent = Math.round(share * 100) + "% (" + fmtM(bu) + " bu a year)";
+    $("sharev").textContent = (Math.abs(share * 100 - Math.round(share * 100)) < 0.05 ? Math.round(share * 100) : (share * 100).toFixed(1)) + "% (" + fmtM(bu) + " bu a year)";
 
     // chart
     size();
@@ -164,35 +185,73 @@
     const gain = dSteps * p.step_value_usd;
     const k = (label, value, sub) => `<div class="kpi"><div class="k">${label}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`;
     let html = `<div class="kpis">` +
-      k("Score", `${start.toFixed(1)} → ${ci.toFixed(1)}`, share > 0 ? `${(start - ci).toFixed(1)} points lower` : "slide the share to the right") +
+      k("Score", `${sc(start)} → ${sc(ci)}`, share > 0 ? `${(start - ci).toFixed(1)} points lower` : "slide the share to the right") +
       k("Credit per gallon", `$${credit(ci).toFixed(2)}`, n1 === n0 ? `${n1} step${n1 === 1 ? "" : "s"}, unchanged` : `${n1} step${n1 === 1 ? "" : "s"}, up from ${n0}`) +
       k("Extra credit a year", gain > 0 ? fmtUSD(gain) : "$0", gain > 0 ? `${dSteps} more step${dSteps === 1 ? "" : "s"} at ${p.capacity_mgy}M gal` : "until it crosses a line") + `</div>`;
     // what the slider position does, then what the next line and a whole step take
     let now = "";
     if (share > 0) {
-      now = `<b>At ${Math.round(share * 100)}% of its corn (${fmtM(bu)} bushels a year), ${esc(p.name)}'s score falls ${(start - ci).toFixed(1)} points, to ${ci.toFixed(1)}.</b> `;
+      now = `<b>At ${Math.abs(share * 100 - Math.round(share * 100)) < 0.05 ? Math.round(share * 100) : (share * 100).toFixed(1)}% of its corn (${fmtM(bu)} bushels a year), ${esc(p.name)}'s score falls ${(start - ci).toFixed(1)} points, to ${sc(ci)}.</b> `;
       if (dSteps > 0) now += `That crosses ${dSteps === 1 ? "one line" : dSteps + " lines"}: ${dSteps} more step${dSteps === 1 ? "" : "s"}, worth ${fmtUSD(gain)} a year. `;
-      else now += `<b>That is not yet across ${nl}, so it earns the plant nothing extra</b>; it would take about ${Math.max(1, Math.round((toNext - share) * 100))} more percent of its corn. `;
+      else now += `<b>That is not yet across ${nl}, so it earns the plant nothing extra</b>; it would take about ${pctTxt(Math.max(0.1, Math.ceil((toNext - share) * 1000 - 1e-6) / 10))} more percent of its corn. `;
     }
     const nlTxt = nl != null && toNext != null
-      ? `From ${start.toFixed(1)}, the next line is ${nl}, ${(start - nl).toFixed(1)} points away: reaching it takes ${Math.round(toNext * 100)}% of ${esc(p.name)}'s corn as documented no-till, about ${fmtM(toNext * p.intake_bu)} bushels a year, and is worth ${fmtUSD(p.step_value_usd)} a year.`
+      ? (start - nl < 0.05 ? `At ${sc(start)}, the score sits on the ${nl} line and earns nothing for it until it is just below: that takes` : `From ${sc(start)}, the next line is ${nl}, ${(start - nl).toFixed(1)} points away: getting just past it takes`) + ` ${Math.ceil(toNext * 100)}% of ${esc(p.name)}'s corn as documented no-till, about ${fmtM(toNext * p.intake_bu)} bushels a year, and is worth ${fmtUSD(p.step_value_usd)} a year.`
       : "";
-    html += `${now}${nlTxt} A whole step, from just below one line to just below the next (5 points), takes about ${Math.round(fullStep * 100)}% of its corn, ${fmtM(fullStep * p.intake_bu)} bushels. Every documented no-till bushel lowers the score the same small amount; nothing is paid until the score crosses a line.`;
+    if (sup && share > sup.all + 0.0005) now += `That is more than ${esc(p.name)}'s share of the qualifying corn nearby (about ${Math.round(sup.all * 100)}%). `;
+    html += `${now}${nlTxt} A whole step, from just below one line to just below the next (5 points), takes about ${Math.round(fullStep * 100)}% of its corn, ${fmtM(fullStep * p.intake_bu)} bushels.`;
+    if (sup) html += `<p class="supply-line"><b>${esc(p.name)}'s share of the corn nearby:</b> the qualifying corn within 50 miles, split with overlapping plants by size, would lower its score about ${(sup.all * ptsFull).toFixed(1)} points if all of it were documented, ${Math.round(sup.all * ptsFull / 5 * 100)}% of a full step, and about ${(sup.half * ptsFull).toFixed(1)} points (${Math.round(sup.half * ptsFull / 5 * 100)}%) if half were. That is before feed, export and other buyers take any, and uses the 2022 Census baseline (section 4c's central case). Section 4c compares every plant.</p>`;
     $("readout").innerHTML = html;
+    drawTicks(sup);
     fitFrame();
   }
 
-  $("plant").addEventListener("change", render);
+  // Nearby supply in the slider's units: no-till-equivalent bushels (carbon cut / this plant's g_nt) over intake
+  function supplyShares(p) {
+    const c = p.supply && p.supply["r0.5"] && p.supply["r0.5"].cc && p.supply["r0.5"].cc.census;
+    if (!c || !p.intake_bu) return null;
+    return { half: Math.min(1, c.nteq_half_bu / p.intake_bu), all: Math.min(1, c.nteq_bu / p.intake_bu),
+             S_half: c.S_half, S_all: c.S_all, capped: !!c.capped };
+  }
+  function drawTicks(sup) {
+    // A range thumb travels from half its width to (width - half); 16px thumbs in Chrome/Safari/Firefox
+    const pos = (f) => `calc(8px + ${f} * (100% - 16px))`;
+    $("ticks").innerHTML = !sup ? "" :
+      // labels sit centered on their marks; when the marks are close, push them apart
+      (sup.all - sup.half < 0.12
+        ? `<span class="tick l" style="left:${pos(sup.half)}">½ nearby</span><span class="tick r" style="left:${pos(sup.all)}">all nearby</span>`
+        : `<span class="tick" style="left:${pos(sup.half)}">½ nearby</span><span class="tick" style="left:${pos(sup.all)}">all nearby</span>`);
+    $("supbtns").hidden = !sup;
+    // If the two labels still overlap (narrow screens), drop the second to a lower line
+    $("ticks").style.height = "";
+    const t = $("ticks").querySelectorAll(".tick");
+    if (t.length === 2 && t[0].getBoundingClientRect().right + 4 > t[1].getBoundingClientRect().left) {
+      t[1].style.top = "13px"; $("ticks").style.height = "31px";
+    }
+  }
+
+  // A supply button stays in effect across plant changes until the slider is moved by hand
+  let lastSup = null;
+  const applySup = () => { const sup = supplyShares(plants[+$("plant").value]);
+                           if (sup && lastSup) $("share").value = (lastSup === "half" ? sup.half : sup.all) * 100;
+                           if (!sup) lastSup = null; markSup(); };
+  const markSup = () => document.querySelectorAll(".presets.supply button").forEach(b => {
+    const on = b.dataset.sup === lastSup; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  $("plant").addEventListener("change", () => { applySup(); render(); });
+  $("share").addEventListener("input", () => { lastSup = null; markSup(); });
+  document.querySelectorAll(".presets.supply button").forEach(b => b.addEventListener("click", () => {
+    lastSup = b.dataset.sup; applySup(); render();
+  }));
   $("start").addEventListener("input", render);
   $("share").addEventListener("input", render);
-  document.querySelectorAll(".presets button").forEach(b => b.addEventListener("click", () => { $("start").value = b.dataset.s; render(); }));
+  document.querySelectorAll(".presets button[data-s]").forEach(b => b.addEventListener("click", () => { $("start").value = b.dataset.s; render(); }));
   // Redraw when the chart's width changes (phones, window resizes); otherwise only fit the frame
   let lastW = 0;
   const onResize = () => { const w = Math.round($("chart").getBoundingClientRect().width);
                            if (w && w !== lastW) { lastW = w; render(); } else fitFrame(); };
   window.addEventListener("resize", onResize);
   window.addEventListener("load", onResize);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFrame);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
   if (window.ResizeObserver) new ResizeObserver(onResize).observe($("wrap"));
   render();
 })();
