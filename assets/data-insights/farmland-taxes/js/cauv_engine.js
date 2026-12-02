@@ -626,12 +626,12 @@
     if (+ty !== base && !(c.table_year_ty2025 >= base - 1)) return { share: 0, status: "unknown" };
     var share = rate.basis === "district" ? (rate.district ? rate.district.icc : 0) : (+c.icc_share || 0);
     if (!(share > 0)) return { share: 0, status: "none" };
-    if (ICC_NOT_ON_BILLS[String(+c.number)] && +ty === base) return { share: 0, status: "notonbill", certified: share };
-    return { share: share, status: "applied" };
+    return { share: share, status: "applied", afterBill: !!ICC_AFTER_BILL[String(+c.number)] && +ty === base };
   }
-  // Counties whose tax year 2025 bills do not show the certified credit. Franklin: the PI's own TY2025 bill
-  // (district 25-00180) shows equal halves of $5,779.38 with no credit line, as do two other Hilliard parcels (2026-12-01).
-  var ICC_NOT_ON_BILLS = { "25": true };
+  // Counties that applied the tax year 2025 credit after the bills went out. Franklin: the Auditor's office (2026-12-02)
+  // says it was credited after the second-half bills, toward the first-half 2026 bill or against any balance due, which is
+  // why the TY2025 bills checked in Hilliard, Obetz and Groveport match without it. Mirrors ICC_AFTER_BILL in levy_engine.js.
+  var ICC_AFTER_BILL = { "25": true };
   // The credit as a share of the district's school (school district + JVSD) taxes combined.
   function iccSchoolShare(d) { return d && d.icc > 0 && d.school_mills > 0 ? d.icc * d.mills / d.school_mills : 0; }
   // The table row's wording: each unit's own factor is the credit's share of that unit's tax.
@@ -649,7 +649,9 @@
   // Note for step 3 and the printed summary, or null where no credit applies.
   function iccNote(D, C, r, nextTy) {
     if (!r || !r.ok || !r.county || !r.iccStatus) return null;
-    var c = r.county, cur = nextTy - 1, onBill = "On a real bill the whole " + cur + " credit appears on the second-half payment.";
+    var c = r.county, cur = nextTy - 1, onBill = r.iccAfterBill
+      ? c.name + " County applied the " + cur + " credit after the second-half " + cur + " bills went out: as a credit on the first-half " + nextTy + " bill if the " + cur + " taxes were paid in full, or against any balance still due. So the " + cur + " bill itself does not show it."
+      : "On a real bill the whole " + cur + " credit appears on the second-half payment.";
     // R.C. 319.303(A)(1)(a)(i), (A)(1)(d): Class I land other than a pond or lake, taxed by the district in the tax
     // year of the immediately preceding reappraisal or triennial update.
     var assume = " The estimate assumes the land qualifies: it is not a pond or lake, and the school district taxed it in the tax year of the county's immediately preceding reappraisal or update.";
@@ -658,8 +660,6 @@
       pct(red.share, 1) + " lower than the tax before the rollback here. State law lowers the credit by the amount of the cut" + (red.zero ? ", which takes the school district's credit to zero" : "; the credit shown already reflects that") + " (R.C. 319.303(F))." : "";
     if (r.iccStatus === "unknown")
       return { status: "unknown", text: c.name + " County reappraises or updates values in " + nextTy + ", when the Inflation Cap Credit (H.B. 186) on school taxes is figured again. The " + nextTy + " credit is not known yet, so this estimate leaves it out." + redText };
-    if (r.iccStatus === "notonbill")
-      return { status: "notonbill", text: "The state certified an Inflation Cap Credit (H.B. 186) on school taxes for " + c.name + " County for tax year " + cur + ", but the county's " + cur + " bills we checked do not show it, so this estimate leaves it out." + redText };
     if (r.iccStatus !== "applied") return red ? { status: "reduction", text: redText.slice(1) } : null;
     var keep = +r.ty === nextTy ? " The law keeps " + c.name + " County's " + cur + " credit factors for tax year " + nextTy + ", but a factor can change if the school district or the county budget commission cuts a levy (R.C. 319.303(F))." : "";
     if (r.rate.basis === "district")
@@ -866,7 +866,7 @@
     var icc = gross * ic.share;
     var net = gross - rollback - icc;
     out.totalValue = total; out.valuePerAcre = total / acres; out.taxable = taxable;
-    out.gross = gross; out.rollback = rollback; out.icc = icc; out.iccShare = ic.share; out.iccStatus = ic.status; out.net = net;
+    out.gross = gross; out.rollback = rollback; out.icc = icc; out.iccShare = ic.share; out.iccStatus = ic.status; out.iccAfterBill = !!ic.afterBill; out.net = net;
     out.grossPerAcre = gross / acres; out.netPerAcre = net / acres;
     out.ok = true;
     return out;

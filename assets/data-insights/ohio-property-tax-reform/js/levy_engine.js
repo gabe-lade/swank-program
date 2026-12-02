@@ -20,15 +20,15 @@
   var MIN_ICC_FACTOR = 0.0005, MIN_ICC_DOLLARS = 0.5;   // credit parts smaller than this are not shown or subtracted
   var ASSESSMENT_RATIO = 0.35;   // taxable value = 35% of appraised (market) value for Class I and Class II real property
 
-  // Counties whose TY2025 bills do not show the certified Inflation Cap Credit (county number as a string, as in the
-  // district id "25-00180"). The credit is shown as certified but NOT subtracted, school district and JVSD parts alike.
-  // Franklin: TY2025 bills checked in Hilliard, Obetz and Groveport match without the credit (the Hilliard bills carry a
-  // Tolles JVSD factor, the Obetz bill a Groveport-Madison LSD factor plus Tolles). The skip covers the whole credit
-  // (school district and JVSD parts, all property classes) and TY2025 only. Commercial bills in a Franklin district with a
-  // business factor are unchecked; they are treated the same way.
-  // Mirrors ICC_NOT_ON_BILLS in 02_code/functions/levy_bill.R.
-  var ICC_NOT_ON_BILLS = {
-    "25": { reason: "Franklin County's 2025 bills we checked (in Hilliard, Obetz and Groveport) do not show the credit" }
+  // Counties that applied the TY2025 Inflation Cap Credit after the bills went out (county number as a string, as in the
+  // district id "25-00180"). The credit is subtracted like anywhere else, with a note that the 2025 bill does not show it.
+  // Franklin: the Auditor's office (email, 2026-12-02) says the TY2025 credit was applied after the second-half
+  // bills were issued: refunded as a credit toward the first-half TY2026 bill (payable 2027), or applied against any
+  // balance still due. That is why the TY2025 bills checked in Hilliard, Obetz and Groveport match without it.
+  // opts.asPrinted leaves the credit out, to reproduce the bill as printed (the validation tests use it). TY2025 only.
+  // Mirrors ICC_AFTER_BILL in 02_code/functions/levy_bill.R.
+  var ICC_AFTER_BILL = {
+    "25": { note: "Franklin County applied this credit after the second-half 2025 bills went out. If the 2025 taxes were paid in full, it comes as a credit on the first-half tax year 2026 bill (payable in 2027); if taxes were still due, it was applied against that balance. So the 2025 bill itself does not show it." }
   };
 
 
@@ -192,7 +192,7 @@
   }
 
   // ---- bill math ----------------------------------------------------------------------------------------------
-  // opts: { type: owner|rental|farm|commercial, value (market, for market types), taxable (farm), homestead (bool), year }
+  // opts: { type: owner|rental|farm|commercial, value (market, for market types), taxable (farm), homestead (bool), year, asPrinted (bool) }
   function nbRate(t, yi) {
     if (t.nb === "residential") return SCHEDULE.residential_nonbusiness[yi];
     if (t.nb === "farm") return SCHEDULE.farm_nonbusiness[yi];
@@ -239,7 +239,8 @@
     if (!(fJv >= MIN_ICC_FACTOR) || taxable * perJv < MIN_ICC_DOLLARS) perJv = 0;
     var certifiedPer = perSd + perJv;
     var lastYear = iccLastYear(B, d.county), yr = SCHEDULE.years[yi];
-    var skip = (certifiedPer > 0 && yr === TAX_YEAR) ? (ICC_NOT_ON_BILLS[String(+d.county)] || null) : null;   // certified but not on the county's bills
+    var afterBill = (certifiedPer > 0 && yr === TAX_YEAR) ? (ICC_AFTER_BILL[String(+d.county)] || null) : null;   // credited after the bill
+    var skip = afterBill && opts.asPrinted ? afterBill : null;   // the bill as printed: credit left out
     var unknown = !skip && certifiedPer > 0 && lastYear !== null && yr > lastYear;
     var sdApplied = unknown || skip ? 0 : taxable * perSd;
     var jvApplied = unknown || skip ? 0 : taxable * perJv;
@@ -265,8 +266,8 @@
       homestead: { on: hsOn, exempt: exempt, saved: hsSaved, market_exempt: hsOn ? exempt / ASSESSMENT_RATIO : 0 },
       rows: rows, grossTax: grossTax, millsSum: millsSum, creditBase: creditBase,
       nbRate: nbR, ooRate: ooR, nb: nb, oo: oo,
-      icc: { sd: sdApplied, jvsd: jvApplied, certified: certified, applied: iccApplied, notOnBills: skip ? skip.reason : null,
-        skippedPart: skip ? "all" : null, skipped: skip ? certified : 0, unknown: unknown, lastYear: lastYear, business: biz,
+      icc: { sd: sdApplied, jvsd: jvApplied, certified: certified, applied: iccApplied, afterBill: afterBill ? afterBill.note : null,
+        skipped: skip ? certified : 0, unknown: unknown, lastYear: lastYear, business: biz,
         fSd: fSd, fJv: fJv, certSd: taxable * perSd, certJv: taxable * perJv, fullBase: iccFullBase },
       net: net, collect: collect, statePays: statePays,
       inside: { tax: insideTax, mills: insideMills }, voted: { tax: grossTax - insideTax, mills: millsSum - insideMills },
@@ -326,7 +327,7 @@
   }
 
   root.LEVYE = {
-    TAX_YEAR: TAX_YEAR, ASSESSMENT_RATIO: ASSESSMENT_RATIO, MIN_ICC_FACTOR: MIN_ICC_FACTOR, MIN_ICC_DOLLARS: MIN_ICC_DOLLARS, ICC_NOT_ON_BILLS: ICC_NOT_ON_BILLS, HOMESTEAD: HOMESTEAD,
+    TAX_YEAR: TAX_YEAR, ASSESSMENT_RATIO: ASSESSMENT_RATIO, MIN_ICC_FACTOR: MIN_ICC_FACTOR, MIN_ICC_DOLLARS: MIN_ICC_DOLLARS, ICC_AFTER_BILL: ICC_AFTER_BILL, HOMESTEAD: HOMESTEAD,
     SCHEDULE: SCHEDULE, TYPES: TYPES,
     usd: usd, mills: mills, pct: pct, parseValue: parseValue, pretty: pretty, levyTitle: levyTitle,
     levyRecord: levyRecord, district: district, hasDistrict: hasDistrict, districtMills: districtMills, iccLastYear: iccLastYear, districtIdFromMatch: districtIdFromMatch, schoolReduction: schoolReduction,

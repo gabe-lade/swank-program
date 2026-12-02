@@ -17,13 +17,13 @@
      UX round 2026-11-27 (plan section "UX round (2026-11-27)"): quick soil rating is the default path; funding statement
      once (overview footer, one-page view, How we calculate this); toggles are radio groups; neutral blue for farm series. -->
 
-<script src="data/cauv_counties.js?v=2026-12-01a"></script>
-<script src="data/cauv_soils.js?v=2026-12-01a"></script>
-<script src="data/cauv_formula.js?v=2026-12-01a"></script>
-<script src="data/cauv_district_rates.js?v=2026-12-01a"></script>
-<script src="data/cauv_tax_provisions.js?v=2026-12-01a"></script>
-<script src="data/oh_taxmodel_counties.js?v=2026-12-01a"></script>
-<script src="js/cauv_engine.js?v=2026-12-01a"></script>
+<script src="data/cauv_counties.js?v=2026-12-02a"></script>
+<script src="data/cauv_soils.js?v=2026-12-02a"></script>
+<script src="data/cauv_formula.js?v=2026-12-02a"></script>
+<script src="data/cauv_district_rates.js?v=2026-12-02a"></script>
+<script src="data/cauv_tax_provisions.js?v=2026-12-02a"></script>
+<script src="data/oh_taxmodel_counties.js?v=2026-12-02a"></script>
+<script src="js/cauv_engine.js?v=2026-12-02a"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -1033,7 +1033,7 @@
     }
     $("compare").textContent = !c ? "" : r.ok
       ? "The county's average farm property tax" + (+st.ty === NEXT_TY ? " (tax year " + CUR_TY + ")" : "") + " is " + E.usd(c.owner_paid_per_cauv_acre, 2) + " per enrolled acre, " + RB + ". That average includes houses and buildings, and soils differ from farm to farm. For the land alone, the county's average enrolled acre comes to about " + E.usd(c.land_tax_owner_paid_per_acre, 2) + " (tax year " + CUR_TY + "). Both county averages come from the state's county tax report and are before the Inflation Cap Credit, which that report does not include" +
-        (r.iccStatus === "applied" ? "; the estimate above includes the credit." : r.iccStatus === "unknown" ? "; the estimate above leaves the credit out, because the " + NEXT_TY + " credit is not known yet." : r.iccStatus === "notonbill" ? "; the estimate above leaves the credit out, because the county's bills do not show it." : ".")
+        (r.iccStatus === "applied" ? "; the estimate above includes the credit." : r.iccStatus === "unknown" ? "; the estimate above leaves the credit out, because the " + NEXT_TY + " credit is not known yet." : ".")
       : "The county's average farm property tax is " + E.usd(c.owner_paid_per_cauv_acre, 2) + " per enrolled acre, " + RB + ", before the Inflation Cap Credit (the state's county tax report does not include it).";
     // refresh each soil row's value line (the table year can change with the county or tax year)
     st.soils.forEach(function (s, i) {
@@ -1097,7 +1097,7 @@
   var sym = { Y: window.OH_CAUV_SOIL_SYMBOLS || null, loading: false, failed: false, waiting: [], county: null, list: null, picks: {}, res: null };
   function symStatus(t) { $("sym-status").textContent = t; }
   // Bump with the ?v= on the script tags above whenever a data file or the engine changes (tests check they agree).
-  var ASSET_V = "?v=2026-12-01a";
+  var ASSET_V = "?v=2026-12-02a";
   function loadSymbols(then) {
     if (sym.Y) { if (then) then(true); return; }
     if (then) sym.waiting.push(then);

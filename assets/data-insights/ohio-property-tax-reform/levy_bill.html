@@ -28,10 +28,10 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-<script src="data/authority_layers.js?v=2026-12-01j" defer></script>
-<script src="data/taxing_districts.js?v=2026-12-01j" defer></script>
-<script src="data/levy_bill.js?v=2026-12-01j" defer></script>
-<script src="js/levy_engine.js?v=2026-12-01j" defer></script>
+<script src="data/authority_layers.js?v=2026-12-02a" defer></script>
+<script src="data/taxing_districts.js?v=2026-12-02a" defer></script>
+<script src="data/levy_bill.js?v=2026-12-02a" defer></script>
+<script src="js/levy_engine.js?v=2026-12-02a" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -220,7 +220,7 @@
 (function () {
 function boot() {
 // If the data or the engine failed to load, say so in the panel instead of failing silently.
-var ASSET_V = "2026-12-01j";   // keep equal to the ?v= on the script tags above
+var ASSET_V = "2026-12-02a";   // keep equal to the ?v= on the script tags above
 window.__levyAssetV = ASSET_V;
 var E = window.LEVYE, B = window.OH_LEVY_BILL;
 var $ = function (id) { return document.getElementById(id); };
@@ -294,9 +294,7 @@ function ledgerHTML(b, o) {
     if (ic.certJv > 0) p.push(pct(ic.fJv, 1) + " of the " + cls + "career center tax");
     return p.join(" and ");
   }
-  if (ic.certified > 0 && ic.skipped > 0) {
-    rows.push(["Inflation Cap Credit (state law H.B. 186" + biz + "; " + iccPartsLabel(ic) + "): certified by the state, but not on " + (d.county_name || "this county") + " County's 2025 bills, so not subtracted", usd2(ic.skipped) + " (not subtracted)"]);
-  } else if (ic.certified > 0) {
+  if (ic.certified > 0) {
     if (ic.certSd > 0) rows.push(["Inflation Cap Credit, school district part (state law H.B. 186" + biz + "; " + pct(ic.fSd, 1) + " of the " + (ic.business ? "Class II " : "") + "school district tax)", neg(ic.sd)]);
     if (ic.certJv > 0) {
       rows.push(["Inflation Cap Credit, career center part (H.B. 186" + biz + "; " + pct(ic.fJv, 1) + " of the " + (ic.business ? "Class II " : "") + "career center tax)", neg(ic.jvsd)]);
@@ -304,10 +302,8 @@ function ledgerHTML(b, o) {
   }
   var body = rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td class="n">' + esc(r[1]) + "</td></tr>"; }).join("");
   var after = "";
-  if (ic.skipped > 0) {
-    after += '<div class="note warn"><p>The state certified an Inflation Cap Credit for this district, but ' + esc(d.county_name || "this") + " County's 2025 bills we checked (in Hilliard, Obetz and Groveport) do not show it, so we do not subtract it. If your second-half bill shows it, subtract it from the total here.</p></div>";
-  }
-  if (ic.applied > 0) after += '<p class="small">For tax year 2025, the Inflation Cap Credit appears only on the second-half bill.</p>';
+  if (ic.afterBill && ic.applied > 0) after += '<div class="note"><p>' + esc(ic.afterBill) + "</p></div>";
+  else if (ic.applied > 0) after += '<p class="small">For tax year 2025, the Inflation Cap Credit appears only on the second-half bill.</p>';
   if (ic.applied > 0) after += '<p class="small">' + esc(NEW_VALUE_NOTE) + "</p>";
   if (ic.business && ic.certified > 0) after += '<p class="small">Commercial property gets neither the 10% nor the 2.5% credit, but it can get the Inflation Cap Credit, which has its own business factor.</p>';
   return '<p class="small">' + esc(basis) + "</p>" +
@@ -386,8 +382,7 @@ function levyTableHTML(b) {
 
 function scheduleHTML(b, o, id) {
   var sch = E.schedule(B, id, o), ic = b.icc;
-  // A credit that would apply in 2025 (certified, and not left out for want of Franklin evidence).
-  var hasIcc = (ic.certified - ic.skipped) > 0;
+  var hasIcc = ic.applied > 0;   // a credit that applies in 2025
   if (b.cls === "II" && !hasIcc) {
     return '<p>Commercial, industrial and apartment property gets neither the 10% nor the 2.5% credit, and this district has no Inflation Cap Credit for business property, so this bill does not change on the 2026-29 credit schedule.</p>';
   }
