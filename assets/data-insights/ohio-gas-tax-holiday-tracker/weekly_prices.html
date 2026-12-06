@@ -7,13 +7,14 @@
 
 <!-- Embed for the Swank site page data-insights/ohio-gas-tax-holiday-tracker.md
      (block "weekly-prices"). Controls: gasoline/diesel switch and a "Compare
-     Ohio with" menu (the five-neighbor average, all but Indiana, or one
+     Ohio with" menu (the four-neighbor average without Indiana, all five, or one
      neighbor). For the chosen comparison: a row of holiday-to-date summary
      numbers with a caveat note; a strip showing the share of the tax at the
      pump under every comparison (the sensitivity); then two panels:
      (1) weekly average price, Ohio vs. the comparison;
      (2) Ohio minus the comparison, relative to Sep 4-Oct 3, against the full
-     tax cut. The page's stat band always uses the five-neighbor average.
+     tax cut. The page's stat band always uses the headline comparison (D.headline:
+     the four neighbors other than Indiana since Dec 6, 2026).
      State is kept in the URL (?fuel=diesel&compare=KY; #diesel also works). Hover, tap, or tab to a week for details; "Show as a table" gives
      the same numbers. The page supplies the heading, description, stat band,
      and sources. Data: ./data/tracker.js as window.GTH_TRACKER, built by
@@ -186,13 +187,14 @@ const FUEL = { regular: { name: "gasoline", tax: D.holiday.tax_gas_cents / 100 }
                diesel:  { name: "diesel",   tax: D.holiday.tax_dsl_cents / 100 } };
 
 const CMP = Object.fromEntries(D.comparisons.map(c => [c.key, c]));
-const state = { fuel: "regular", cmp: "all5" };
+const BASE = D.headline || "exIN";   // the comparison behind the page's stat band
+const state = { fuel: "regular", cmp: BASE };
 const C = () => CMP[state.cmp];
 // How to name the comparison in running text, legends and the price chart's end label
-const nbPhrase = c => c.key === "all5" ? "the neighbor average" : c.key === "exIN" ? "the average of its neighbors except Indiana" : c.label;
-const nbLegend = c => c.key === "all5" ? "Neighbor average" : c.key === "exIN" ? "Neighbors except Indiana" : c.label;
-const nbShort = c => c.key === "all5" ? "neighbors" : c.key === "exIN" ? "neighbors except Indiana" : c.label;
-const flagged = (c, fuel) => c.flag && !(c.key === "IN" && fuel === "diesel");   // Indiana's suspension is gasoline only
+const nbPhrase = c => c.key === BASE ? "the neighbor average" : c.key === "all5" ? "the average of all five neighbors, with Indiana" : c.label;
+const nbLegend = c => c.key === BASE ? "Neighbor average" : c.key === "all5" ? "All five, with Indiana" : c.label;
+const nbShort = c => c.key === BASE ? "neighbors" : c.key === "all5" ? "all five neighbors" : c.label;
+const flagged = (c, fuel) => c.flag && !((c.key === "IN" || c.key === "all5") && fuel === "diesel");   // Indiana's suspension was gasoline only
 const usd0 = v => "$" + Math.round(v);
 
 document.getElementById("asof").textContent = `Data through ${D.data_through.replace(/, \d{4}$/, "")} · updated weekly`;
@@ -327,7 +329,7 @@ function draw(fuel) {
     `If the full ${taxC(tax)} tax cut reached the pump, the red bars would reach the dashed line. Hover or tap a week for details.`;
   document.getElementById("lg-tax").textContent = `Full tax cut (${taxC(tax)})`;
   document.getElementById("lg-nb").textContent = nbLegend(C());
-  document.getElementById("gap-cap").textContent = `How much cheaper Ohio was than usual, compared with ${C().key === "all5" ? "its neighbors" : nbShort(C())}`;
+  document.getElementById("gap-cap").textContent = `How much cheaper Ohio was than usual, compared with ${C().key === BASE ? "its neighbors" : nbShort(C())}`;
 
   // Table view: same numbers as the chart
   const tb = document.getElementById("table");
@@ -349,12 +351,12 @@ function draw(fuel) {
 
 // ---------- Summary: shown only when the comparison isn't our estimate ----------
 function drawSummary() {
-  const c = C(), st = c.stats, base = CMP.all5.stats, isBase = c.key === "all5";
+  const c = C(), st = c.stats, base = CMP[BASE].stats, isBase = c.key === BASE;
   document.getElementById("summary").hidden = isBase;
   if (isBase) return;
   document.getElementById("sum-kick").textContent =
-    `Using ${c.key === "exIN" ? "neighbors except Indiana" : c.label} instead of our estimate · since Oct. 4 (${D.stats.days_elapsed} of 90 days)`;
-  const ref = v => `<span class="ref">Our estimate (five-neighbor average): ${v}</span>`;
+    `Using ${c.key === "all5" ? "all five neighbors, with Indiana," : c.label} instead of our estimate · since Oct. 4 (${D.stats.days_elapsed} of 90 days)`;
+  const ref = v => `<span class="ref">Our estimate (four-neighbor average): ${v}</span>`;
   const cards = [
     [pct(st.rho_gas), `of the ${taxC(FUEL.regular.tax)} gasoline tax cut showing up at the pump`, ref(pct(base.rho_gas))],
     [pct(st.rho_dsl), `of the ${taxC(FUEL.diesel.tax)} diesel tax cut showing up at the pump`, ref(pct(base.rho_dsl))],
@@ -380,9 +382,9 @@ function drawStrip() {
     `<span class="full" style="left:${x(1)}">100%</span>`;
   const row = c => {
     const v = c.stats[key], on = c.key === state.cmp, fl = flagged(c, fuel);
-    const nm = c.key === "all5" ? `All five neighbors<small>Our estimate</small>` : c.label + (fl ? " †" : "");
-    return `<button type="button" role="radio" class="srow${c.key === "all5" ? " est" : ""}" data-cmp="${c.key}" aria-checked="${on}" tabindex="${on ? 0 : -1}" ` +
-      `aria-label="${c.key === "all5" ? "All five neighbors, our estimate" : c.label}: ${pct(v)} of the tax cut at the pump">` +
+    const nm = c.key === BASE ? `${c.label}<small>Our estimate</small>` : c.label + (fl ? " †" : "");
+    return `<button type="button" role="radio" class="srow${c.key === BASE ? " est" : ""}" data-cmp="${c.key}" aria-checked="${on}" tabindex="${on ? 0 : -1}" ` +
+      `aria-label="${c.key === BASE ? c.label + ", our estimate" : c.label}: ${pct(v)} of the tax cut at the pump">` +
       `<span class="nm">${nm}</span>` +
       `<span class="tr" aria-hidden="true"><span class="base"></span><span class="band" style="left:${x(lo)};width:calc(${x(hi)} - ${x(lo)})"></span><span class="ln" style="left:${x(Math.min(0, v))};width:calc(${x(Math.max(0, v))} - ${x(Math.min(0, v))})"></span>` +
       `<span class="full" style="left:${x(1)}"></span><span class="dot" style="left:${x(v)}"></span></span>` +
@@ -403,17 +405,18 @@ function drawStrip() {
     });
   });
   if (hadFocus) strip.querySelector('[aria-checked="true"]').focus();
-  const anyFlag = D.comparisons.some(c => flagged(c, fuel));
+  const flaggedRows = D.comparisons.filter(c => flagged(c, fuel)), anyFlag = flaggedRows.length > 0;
+  const withIN = flaggedRows.some(c => c.states.includes("IN"));
   document.getElementById("strip-foot").textContent =
-    `Depending on the comparison, the estimate runs from ${pct(lo)} to ${pct(hi)}; our estimate is ${pct(CMP.all5.stats[key])}. ` +
-    `Even with no tax change, each neighbor's prices drifted against the other four by up to ${pct(D.placebo_max[fuel])} of Ohio's tax over the same weeks, so gaps of that size between rows are within normal noise.` +
-    (anyFlag ? " † Had its own gas tax change before Ohio's holiday; pick it to read more." : "");
+    `Depending on the comparison, the estimate runs from ${pct(lo)} to ${pct(hi)}; our estimate is ${pct(CMP[BASE].stats[key])}. ` +
+    `Even with no tax change, each of the four neighbors' prices drifted against the other three by up to ${pct(D.placebo_max[fuel])} of Ohio's tax over the same weeks, so gaps of that size between rows are within normal noise.` +
+    (anyFlag ? (withIN ? " † Includes Indiana, or had a gas tax change of its own; pick it to read more." : " † Had a gas tax change of its own; pick it to read more.") : "");
 }
 
 // ---------- State, controls, URL ----------
 const btns = document.querySelectorAll(".switch button");
 const sel = document.getElementById("compare");
-const opt = c => `<option value="${c.key}">${c.key === "all5" ? "All five neighbors (our estimate)" : c.key === "exIN" ? "Neighbors except Indiana" : c.label}</option>`;
+const opt = c => `<option value="${c.key}">${c.key === BASE ? c.label + " (our estimate)" : c.label}</option>`;
 sel.innerHTML = `<optgroup label="Averages">${D.comparisons.filter(c => c.states.length > 1).map(opt).join("")}</optgroup>` +
   `<optgroup label="One state at a time (usually noisier)">${D.comparisons.filter(c => c.states.length === 1).map(opt).join("")}</optgroup>`;
 btns.forEach(b => b.addEventListener("click", () => setState({ fuel: b.dataset.fuel }, true, true)));
@@ -427,7 +430,7 @@ function writeUrl() {
   try {
     const q = new URLSearchParams(host.location.search);
     if (state.fuel === "diesel") q.set("fuel", "diesel"); else q.delete("fuel");
-    if (state.cmp !== "all5") q.set("compare", state.cmp); else q.delete("compare");
+    if (state.cmp !== BASE) q.set("compare", state.cmp); else q.delete("compare");
     const qs = q.toString();
     host.history.replaceState(null, "", host.location.pathname + (qs ? "?" + qs : "") + host.location.hash);
   } catch (e) {}
@@ -435,7 +438,7 @@ function writeUrl() {
 function readUrl() {
   const q = new URLSearchParams(host.location.search);
   const fuel = q.get("fuel") === "diesel" || host.location.hash === "#diesel" || location.hash === "#diesel" ? "diesel" : "regular";
-  const k = q.get("compare"), cmp = Object.prototype.hasOwnProperty.call(CMP, k) ? k : "all5";
+  const k = q.get("compare"), cmp = Object.prototype.hasOwnProperty.call(CMP, k) ? k : BASE;
   return { fuel, cmp };
 }
 function setState(patch, write = true, announce = false) {
@@ -446,8 +449,8 @@ function setState(patch, write = true, announce = false) {
   if (write) writeUrl();
   if (announce) {
     const c = C(), k = state.fuel === "regular" ? "rho_gas" : "rho_dsl";
-    document.getElementById("sr").textContent = `${c.key === "all5" ? "All five neighbors, our estimate" : c.label}: ` +
-      `${pct(c.stats[k])} of the ${FUEL[state.fuel].name} tax cut at the pump` + (c.key === "all5" ? "." : `; our estimate is ${pct(CMP.all5.stats[k])}.`);
+    document.getElementById("sr").textContent = `${c.key === BASE ? c.label + ", our estimate" : c.label}: ` +
+      `${pct(c.stats[k])} of the ${FUEL[state.fuel].name} tax cut at the pump` + (c.key === BASE ? "." : `; our estimate is ${pct(CMP[BASE].stats[k])}.`);
   }
 }
 setState(readUrl(), false);
