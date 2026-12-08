@@ -87,6 +87,7 @@
       <option value="high">High (first year)</option>
       <option value="custom" hidden>Your own numbers</option>
     </select><span class="hint" id="costhint"></span></div>
+    <div class="field"><label class="lbl" for="miles">Extra miles to haul (one way)</label><input type="number" id="miles" min="0" max="300" step="1" value="0" inputmode="numeric"><span class="hint" id="mileshint">Beyond where you sell now, to reach a plant or an elevator that ships to one.</span></div>
   </div>
 
   <details id="more">
@@ -96,12 +97,13 @@
       <div class="field"><label class="lbl" for="yield">Your yield (bu/ac)</label><input type="number" id="yield" min="1" max="400" step="1" inputmode="numeric"><span class="hint" id="yieldhint">Used for bushels only.</span></div>
       <div class="field"><label class="lbl" for="fixed">Fixed cost ($ a year)</label><input type="number" id="fixed" min="0" max="50000" step="10" inputmode="numeric"><span class="hint">Records, attestation, audit risk.</span></div>
       <div class="field"><label class="lbl" for="var">Cost per documented bushel (&cent;)</label><input type="number" id="var" min="0" max="100" step="0.5" inputmode="decimal"><span class="hint">Extra soil tests, platform fees.</span></div>
+      <div class="field"><label class="lbl" for="haul">Hauling cost (&cent; per bushel per mile, one way)</label><input type="number" id="haul" min="0" max="5" step="0.05" value="0.75" inputmode="decimal"><span class="hint">0.75&cent; from OSU's 2024 Ohio custom rates ($0.17 a bushel for an average 22.7 miles). Hauling your own grain may cost less a mile.</span></div>
     </div>
   </details>
 
   <div class="kpis" aria-live="polite">
     <div class="kpi"><div class="k">Credit value to the plant</div><div class="v" id="kv"></div><div class="s" id="kvs"></div></div>
-    <div class="kpi"><div class="k">Your paperwork cost</div><div class="v" id="kc"></div><div class="s" id="kcs"></div></div>
+    <div class="kpi"><div class="k">Your costs</div><div class="v" id="kc"></div><div class="s" id="kcs"></div></div>
     <div class="kpi be"><div class="k">Break-even premium</div><div class="v" id="kb"></div><div class="s" id="kbs"></div></div>
   </div>
 
@@ -111,11 +113,11 @@
       <div class="net" id="net" aria-live="polite"></div>
     </div>
     <div class="bar" id="bar" aria-hidden="true"></div>
-    <div class="legend" id="legend"><span><i class="b-cost"></i>Paperwork the premium covers</span><span><i class="b-gap"></i>Paperwork it doesn't cover</span><span><i class="b-net"></i>Your net</span><span><i class="b-plant"></i>Rest of the plant's credit, before its own costs</span></div>
+    <div class="legend" id="legend"><span><i class="b-cost"></i>Costs the premium covers</span><span><i class="b-gap"></i>Costs it doesn't cover</span><span><i class="b-net"></i>Your net</span><span><i class="b-plant"></i>Rest of the plant's credit, before its own costs</span></div>
     <p class="msg" id="msg"></p>
   </div>
 
-  <p class="note">The credit value is a benchmark: the plant's 45Z credit at the full 2026 rate if your bushel's whole carbon cut passed into its fuel score. It is not a price, and a plant earns it only if enough documented corn moves it across a step (section 4); the plant also pays its own verification costs out of it. The county figure uses USDA's calculator for your county's soil and climate region and its average yield, with no manure or inhibitor. The paperwork costs are our assumed scenarios in 2024 dollars, built from USDA's estimates in the final rule ($340&ndash;410 a farm a year for records and attestation, $540 if audited) plus soil tests and any platform fee. The high case is a first year in which you buy a nutrient plan (about $2,400 at Ohio NRCS's payment rate) and hire help; later years cost less. Farms already enrolled in H2Ohio have a nutrient plan. The net covers paperwork only, not hauling, basis or payment delays. Not tax or marketing advice.</p>
+  <p class="note">The credit value is a benchmark: the plant's 45Z credit at the full 2026 rate if your bushel's whole carbon cut passed into its fuel score. It is not a price, and a plant earns it only if enough documented corn moves it across a step (section 4); the plant also pays its own verification costs out of it. The county figure uses USDA's calculator for your county's soil and climate region and its average yield, with no manure or inhibitor. The paperwork costs are our assumed scenarios in 2024 dollars, built from USDA's estimates in the final rule ($340&ndash;410 a farm a year for records and attestation, $540 if audited) plus soil tests and any platform fee. The high case is a first year in which you buy a nutrient plan (about $2,400 at Ohio NRCS's payment rate) and hire help; later years cost less. Farms already enrolled in H2Ohio have a nutrient plan. Extra hauling is optional and counts only on delivered bushels; the net leaves out basis differences and payment delays. Not tax or marketing advice.</p>
 </div>
 <noscript><p style="padding:16px">The calculator needs JavaScript.</p></noscript>
 
@@ -204,7 +206,9 @@
     const share = +$("share").value / 100;
     const docBu = acres * yld, bu = docBu * share;
     const fixed = Math.max(0, num("fixed") ?? 0), vr = Math.max(0, num("var") ?? 0) / 100;
-    const totalCost = fixed + vr * docBu;
+    const miles = Math.max(0, num("miles") || 0), haulRate = Math.max(0, num("haul") ?? 0.75) / 100;
+    const paperCost = fixed + vr * docBu, haulCost = miles * haulRate * bu;
+    const totalCost = paperCost + haulCost;
     const costBu = bu > 0 ? totalCost / bu : Infinity;
 
     // Offer slider reaches past both the value and the break-even
@@ -220,16 +224,18 @@
     $("kv").textContent = cents(value) + " /bu";
     $("kvs").textContent = (ownCI ? "Your score" : `${practice}, ${N_LABEL[n]}`) + (bu > 0 ? `; ${money(value * bu)} a year on your bushels at the full rate` : "");
     $("kc").textContent = isFinite(costBu) ? cents(costBu, true) + " /bu" : "–";
-    $("kcs").textContent = bu > 0 ? `${money(totalCost)} a year: ${money(fixed)} fixed + ${cents(vr)} on each of ${Math.round(docBu).toLocaleString("en-US")} documented bushels` : "";
+    $("kcs").textContent = bu > 0 ? `${money(totalCost)} a year: paperwork ${money(fixed)} fixed + ${cents(vr)} on each of ${Math.round(docBu).toLocaleString("en-US")} documented bushels` +
+      (haulCost > 0 ? `, plus ${money(haulCost)} hauling (${cents(miles * haulRate)} a delivered bushel)` : "") : "";
+    $("mileshint").textContent = miles > 0 ? `About ${cents(miles * haulRate)} a bushel at ${+(haulRate * 100).toFixed(2)}¢ a mile (change the rate under Use your own numbers).` : "Beyond where you sell now, to reach a plant or an elevator that ships to one.";
     $("kb").textContent = isFinite(costBu) ? cents(costBu, true) + " /bu" : "–";
     $("kbs").textContent = !isFinite(costBu) ? "" : value <= 0 ? "There is no credit value to share" :
       costBu > value + EPS ? "More than the bushel's credit value" : `${Math.round(costBu / value * 100)}% of the bushel's credit value`;
 
     const sign = Math.round(net) < 0 ? "neg" : "pos";
-    $("net").innerHTML = bu > 0 ? `Your net after paperwork: <b class="${sign}">${money(net)}</b> a year` +
+    $("net").innerHTML = bu > 0 ? `Your net after ${haulCost > 0 ? "costs" : "paperwork"}: <b class="${sign}">${money(net)}</b> a year` +
       (acres > 0 ? ` <span style="color:#6C6A64">(${money(net / acres)} an acre documented)</span>` : "") : "";
 
-    // Bar: paperwork (covered and uncovered), your net, and the rest of the credit, on one scale
+    // Bar: costs (covered and uncovered), your net, and the rest of the credit, on one scale
     $("bar").style.display = $("legend").style.display = bu > 0 ? "" : "none";
     if (bu > 0) {
       const big = Math.max(value, offer, 0.01);
@@ -247,11 +253,11 @@
     if (bu <= 0) m = "Enter the corn acres you'd document.";
     else if (value <= 0) m = ownCI ? "Your score is at or above the default a plant uses for corn without records, so documenting it gives a plant no credit to share." + (offer > 0 ? ` Any premium here would have to come from something other than 45Z.` : "") :
       "At this nitrogen rate the county's corn scores at or above the default a plant uses for corn without records, so there's no credit to share. Try a lower N rate or your own score." + (offer > 0 ? ` Any premium here would have to come from something other than 45Z.` : "");
-    else if (costBu > value + EPS) m = `Your paperwork costs more per bushel than the bushel's credit value to a plant. A plant short of its next step might pay more for a few bushels, but don't count on it. More bushels, lower costs, or a practice that cuts more carbon would change the math.`;
-    else if (Math.abs(net) < 0.5) m = `At ${cents(offer)} the premium just covers your paperwork.`;
-    else if (net < 0) m = `At ${cents(offer)} you'd lose ${money(-net)} a year. You'd need at least ${cents(costBu, true)} a bushel to cover the paperwork.`;
+    else if (costBu > value + EPS) m = `Your ${haulCost > 0 ? "paperwork and hauling cost" : "paperwork costs"} more per bushel than the bushel's credit value to a plant. A plant short of its next step might pay more for a few bushels, but don't count on it. More bushels, lower costs, ${haulCost > 0 ? "a closer buyer, " : ""}or a practice that cuts more carbon would change the math.`;
+    else if (Math.abs(net) < 0.5) m = `At ${cents(offer)} the premium just covers your ${haulCost > 0 ? "costs" : "paperwork"}.`;
+    else if (net < 0) m = `At ${cents(offer)} you'd lose ${money(-net)} a year. You'd need at least ${cents(costBu, true)} a bushel to cover the ${haulCost > 0 ? "paperwork and hauling" : "paperwork"}.`;
     else if (offer > value + EPS) m = `You'd keep ${money(net)}, but that offer is more than the bushel's credit value to a plant. A plant might pay it for a few bushels that finish a step, or from other value; ask what it's based on.`;
-    else m = `At ${cents(offer)} you'd keep ${money(net)} after paperwork, and up to ${cents(value - offer)} a bushel of the credit stays with the plant, before its own verification costs and only if it crosses a step. Compare the published programs in the table below.`;
+    else m = `At ${cents(offer)} you'd keep ${money(net)} after ${haulCost > 0 ? "paperwork and hauling" : "paperwork"}, and up to ${cents(value - offer)} a bushel of the credit stays with the plant, before its own verification costs and only if it crosses a step. Compare the published programs in the table below.`;
     if (warn.length && bu > 0) m = `<span class="warn">Your own score isn't being used (check its units).</span> ` + m;
     $("msg").innerHTML = m;
     fitFrame();
@@ -262,7 +268,7 @@
   $("county").addEventListener("change", () => { setYield(); render(); });
   $("yield").addEventListener("input", () => { customYield = raw("yield") !== ""; if (!customYield) setYield(); });
   ["practice", "nscen", "share", "offer"].forEach((id) => $(id).addEventListener("input", render));
-  ["acres", "ci", "yield", "fixed", "var"].forEach((id) => $(id).addEventListener("input", render));
+  ["acres", "ci", "yield", "fixed", "var", "miles", "haul"].forEach((id) => $(id).addEventListener("input", render));
   // Editing the cost numbers by hand switches the menu to "Your own numbers", so picking a preset again restores it
   ["fixed", "var"].forEach((id) => $(id).addEventListener("input", () => { $("cost").value = "custom"; $("costhint").textContent = "Your own numbers (under Use your own numbers)"; }));
   $("more").addEventListener("toggle", fitFrame);
