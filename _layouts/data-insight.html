@@ -7,6 +7,12 @@ layout: default
   stat band -> two-column grid (main content + sticky rail). Header, footer, and
   nav come from the default layout. DESIGN ONLY — the map embeds themselves are
   the same iframes the pages already used; here they're wrapped in .map-figure.
+  Optional block types (added for 45z-ohio-corn; pages that don't use them are unchanged):
+    guide     -> "start here" cards linking to sections (items: id, label, text)
+    more      -> opens a collapsed section (summary; open: true to start open); every
+                 block up to the next more_end sits inside it
+    more_end  -> closes it
+  and labelledBullets with collapsible: true renders each item as a click-to-open row.
 {%- endcomment -%}
 <div class="insight-page">
 
@@ -59,9 +65,28 @@ layout: default
         {% when 'para' %}
       <p class="block-desc">{{ b.text }}</p>
         {% when 'labelledBullets' %}
+      {% if b.collapsible %}
+      <div class="labelled labelled--collapsible">
+        {% for it in b.items %}<details class="row"{% if it.id %} id="{{ it.id }}"{% endif %}><summary><strong>{{ it.label }}</strong></summary><p>{{ it.text }}</p></details>{% endfor %}
+      </div>
+      {% else %}
       <div class="labelled">
         {% for it in b.items %}<div class="row"><p><strong>{{ it.label }}</strong> {{ it.text }}</p></div>{% endfor %}
       </div>
+      {% endif %}
+        {% when 'guide' %}
+      <nav class="guide"{% if b.id %} id="{{ b.id }}"{% endif %} aria-label="{{ b.heading | default: 'Start here' }}">
+        {% if b.heading %}<p class="guide-kicker">{{ b.heading }}</p>{% endif %}
+        <div class="guide-grid">
+          {% for it in b.items %}<a class="guide-card" href="#{{ it.id }}"><span class="q">{{ it.label }}</span>{% if it.text %}<span class="a">{{ it.text }}</span>{% endif %}</a>{% endfor %}
+        </div>
+      </nav>
+        {% when 'more' %}
+      <details class="more"{% if b.id %} id="{{ b.id }}"{% endif %}{% if b.open %} open{% endif %}><summary><span class="more-label">{{ b.summary }}</span>{% if b.hint %} <span class="more-hint">{{ b.hint }}</span>{% endif %}</summary>
+      <div class="more-body">
+        {% when 'more_end' %}
+      </div>
+      </details>
         {% when 'map' %}
       <div class="map-figure" id="{{ b.id }}">
         <h2>{{ b.heading }}</h2>
@@ -189,6 +214,25 @@ layout: default
       });
       window.addEventListener('resize', resize);
     });
+    // Collapsed sections (block type "more", collapsible bullets): open any that hold the target of an
+    // in-page link before the browser scrolls to it. Embeds inside size themselves once shown.
+    function byHash(hash) {
+      if (!hash || hash.length < 2) return null;
+      var id = hash.slice(1);
+      try { id = decodeURIComponent(id); } catch (e) { /* malformed fragment: use it as is */ }
+      return document.getElementById(id);
+    }
+    function openFor(hash) {
+      var t = byHash(hash);
+      for (var d = t && t.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (a) openFor(a.getAttribute('href'));
+    });
+    window.addEventListener('hashchange', function () { openFor(location.hash); });
+    var t0 = byHash(location.hash);
+    if (t0 && t0.closest('details')) { openFor(location.hash); t0.scrollIntoView(); }
     // The Ohio Tax Model and Farmland Taxes step-by-step views post {type: 'ohtm-step'} / {type: 'farmtax-step'} when the reader changes steps; bring the frame's top back into view.
     window.addEventListener('message', function (ev) {
       var d = ev.data;

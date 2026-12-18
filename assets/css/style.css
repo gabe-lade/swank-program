@@ -1558,3 +1558,34 @@ img[loading="lazy"] {
   opacity: 1;
   transition: opacity 0.3s ease;
 }
+
+/* Proposed additions to assets/css/style.css for the data-insight layout's optional blocks
+   (guide, more/more_end, collapsible labelledBullets). Scoped under .insight-page; pages that
+   don't use these blocks are unchanged. Paste after the .insight-page block in style.css. */
+
+/* "Start here" guide: question cards linking to sections */
+.insight-page .guide { margin: 6px 0 34px; }
+.insight-page .guide-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9A968D; margin: 0 0 10px; }
+.insight-page .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px; }
+.insight-page .guide-card { display: flex; flex-direction: column; gap: 5px; border: 1px solid #E5E2DC; border-left: 3px solid var(--accent); border-radius: 10px; background: #fff; padding: 13px 15px; text-decoration: none; }
+.insight-page .guide-card:hover, .insight-page .guide-card:focus-visible { background: #FBF8F3; border-color: #D8D3CA; border-left-color: var(--accent); }
+.insight-page .guide-card .q { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 16.5px; line-height: 1.25; color: #1A1A19; }
+.insight-page .guide-card .a { font-size: 13.5px; line-height: 1.45; color: #6C6A64; }
+
+/* Collapsed sections (block type "more") */
+.insight-page details.more { border: 1px solid #E5E2DC; border-radius: 12px; background: #FDFCFA; margin: 0 0 28px; }
+.insight-page details.more > summary { cursor: pointer; list-style: none; padding: 14px 18px 14px 42px; position: relative; font-size: 15.5px; line-height: 1.4; }
+.insight-page details.more > summary::-webkit-details-marker { display: none; }
+.insight-page details.more > summary::before { content: "+"; position: absolute; left: 16px; top: 12px; width: 18px; height: 18px; border-radius: 100px; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; line-height: 18px; text-align: center; }
+.insight-page details.more[open] > summary::before { content: "\2212"; }
+.insight-page details.more > summary .more-label { font-weight: 700; color: #1A1A19; }
+.insight-page details.more > summary .more-hint { color: #6C6A64; }
+.insight-page details.more[open] > summary { border-bottom: 1px solid #EAE6DE; }
+.insight-page details.more > .more-body { padding: 20px 18px 4px; }
+.insight-page details.more > .more-body > .map-figure:last-child { margin-bottom: 16px; }
+
+/* Collapsible labelled bullets (FAQ style) */
+.insight-page .labelled--collapsible { gap: 8px; }
+.insight-page .labelled--collapsible details.row > summary { cursor: pointer; font-size: 15.5px; line-height: 1.45; color: #1A1A19; padding: 2px 0; }
+.insight-page .labelled--collapsible details.row > summary::marker { color: var(--accent); }
+.insight-page .labelled--collapsible details.row > p { margin: 6px 0 4px; }

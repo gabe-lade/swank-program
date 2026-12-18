@@ -10,7 +10,8 @@
      corn within 50 miles that falls to the plant after sharing with overlapping plants, measured
      by the carbon it cuts as a share of one full 5-point step (dark: half of it documented; light:
      all), against reference lines at half a step and a full step. Bushels a step takes are in each
-     row's label. Two assumption toggles (corn no-till share; cover crops on no-till corn), the table, and the
+     row's label. A corn no-till switch above the chart (four options since 2026-12-18, after growers
+     said corn is no-tilled far less than beans in their areas); a cover-crop toggle, the table, and the
      value-by-practice table in disclosures. The page supplies the heading, description and
      sources. Data: ./data/45z_plants_data.js (code/09_plant_page_data.R). Same-origin only:
      sizes its own iframe. -->
@@ -31,7 +32,7 @@
   button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid #BB0000; outline-offset: 2px; }
   .ctl { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: start; margin: 8px 0 6px; }
   .field .lbl { display: block; font-size: 12px; font-weight: 600; color: #56534D; margin: 0 0 4px; }
-  .switch { display: inline-grid; grid-auto-flow: column; gap: 6px; }
+  .switch { display: flex; flex-wrap: wrap; gap: 6px; }
   .switch button { border: 1px solid #D8D3CA; background: #fff; border-radius: 7px; padding: 7px 10px; min-height: 36px; font-family: inherit; font-size: 12.5px; font-weight: 600; color: #56534D; cursor: pointer; }
   .switch button[aria-pressed="true"] { color: #fff; border-color: transparent; background: #BB0000; }
   .switch button:hover:not([aria-pressed="true"]) { background: #F4F1EB; }
@@ -113,6 +114,11 @@
 </head>
 <body>
 <div id="wrap">
+  <div class="ctl" style="margin-top:0">
+    <div class="field"><span class="lbl" id="lr">How often is corn no-tilled, year after year? (applies to every county)</span>
+      <div class="switch" role="group" aria-labelledby="lr" id="rsw"><button data-r="r0.1" aria-pressed="false">1 in 20 corn acres (5%)</button><button data-r="r0.25" aria-pressed="false">1 in 8 (12%)</button><button data-r="r0.5" aria-pressed="true">1 in 4 (24%), our starting guess</button><button data-r="r0.75" aria-pressed="false">1 in 3 (35%)</button></div></div>
+  </div>
+  <p class="sub" style="margin-top:0">USDA's Census counts no-till on all cropland, not by crop; across Ohio's corn counties it is about 47%. Corn is no-tilled far less often than soybeans, and 45Z counts only corn no-tilled at least 4 years in 5, so we start from half each county's all-cropland rate, about 1 in 4 corn acres: an assumption, not a measurement. Growers tell us it is lower in parts of Ohio; if your area no-tills beans but tills corn, pick a lower setting. Less no-till corn means plants run shorter of qualifying corn. This doesn't change what your own bushel is worth.</p>
   <div class="legend" aria-hidden="true">
     <span><i class="half"></i>Qualifying corn nearby, this plant's share, as a share of what a full step takes (darker: if half of it is documented; whole bar: if all of it is)</span>
     <span><i class="ref-h"></i>Enough if the plant is halfway to its next line</span>
@@ -121,17 +127,15 @@
   <div class="rows" id="bars"></div>
   <div class="axis" aria-hidden="true"><div></div><div class="ticks" id="buaxis"></div><div></div></div>
   <p class="takeaway" id="bartake"></p>
-  <p class="note">Each bar is the no-till and cover-crop corn for grain (not silage) within 50 miles that falls to this plant after sharing with overlapping plants, measured by the carbon it cuts against what one full 5-point step takes. A no-till bushel with a cover crop cuts about 1.6 times as much as a no-till bushel, a cover crop alone about 0.7 times. It assumes the corn reaches the plant ahead of feed and export buyers, and that no plant uses more documented corn than it buys in a year: where nearby documented corn would exceed that, the whole bar stops at the plant's intake, so the dark part can be more than half of it. Bushels a step takes are at 0.95 lb of nitrogen per bushel harvested (about 180 lb on a 190-bushel crop). Corn is from the 2022 Census of Agriculture. The Census reports no-till and cover crops for all cropland, not by crop, so corn for grain is assumed no-tilled at half of each county's all-cropland rate (three quarters under <em>What if</em>), with cover crops at the all-cropland rate. Tap, hover or tab to a bar for the figures.</p>
+  <p class="note">Each bar is the no-till and cover-crop corn for grain (not silage) within 50 miles that falls to this plant after sharing with overlapping plants, measured by the carbon it cuts against what one full 5-point step takes. A no-till bushel with a cover crop cuts about 1.6 times as much as a no-till bushel, a cover crop alone about 0.7 times. It assumes the corn reaches the plant ahead of feed and export buyers, and that no plant uses more documented corn than it buys in a year: where nearby documented corn would exceed that, the whole bar stops at the plant's intake, so the dark part can be more than half of it. Bushels a step takes are at 0.95 lb of nitrogen per bushel harvested (about 180 lb on a 190-bushel crop). Corn is from the 2022 Census of Agriculture. The Census reports no-till and cover crops for all cropland, not by crop, so corn for grain is assumed no-tilled at a share of each county's all-cropland rate (half by default; the switch above sets a tenth, a quarter, half or three quarters), with cover crops at the all-cropland rate. Tap, hover or tab to a bar for the figures.</p>
 
-  <details class="d"><summary>What if more corn is no-tilled, or more no-till growers added a cover crop? <span class="muted" id="legr"></span></summary>
-    <p class="sub" style="margin-top:8px">A no-till bushel with a cover crop cuts about 1.6 times as much carbon as a no-till bushel alone. The second switch shows one practice change, adding a cover crop to no-till corn. Both switches move only the blue bars; the reference lines stay put.</p>
+  <details class="d"><summary>What if more no-till growers added a cover crop? <span class="muted" id="legr"></span></summary>
+    <p class="sub" style="margin-top:8px">A no-till bushel with a cover crop cuts about 1.6 times as much carbon as a no-till bushel alone. This switch shows one practice change, adding a cover crop to no-till corn. Like the no-till switch, it moves only the blue bars; the reference lines stay put.</p>
     <div class="ctl">
-      <div class="field"><span class="lbl" id="lr">How much corn is no-tilled</span>
-        <div class="switch" role="group" aria-labelledby="lr" id="rsw"><button data-r="r0.5" aria-pressed="true">Half the all-crop rate (used on this page)</button><button data-r="r0.75" aria-pressed="false">Three quarters</button></div></div>
       <div class="field"><span class="lbl" id="lc">If cover crops were added to more no-till corn</span>
         <div class="switch" role="group" aria-labelledby="lc" id="csw"><button data-c="census" aria-pressed="true">As in the 2022 Census (about 1 in 12 fields)</button><button data-c="q25" aria-pressed="false">1 in 4</button><button data-c="q50" aria-pressed="false">1 in 2</button></div></div>
     </div>
-    <p class="sub">The Ag Census counts no-till across all crops, and corn is no-tilled less than beans. It also counts no-till and cover crops separately and does not say how many fields have both; taking the two as unrelated gives about 1 in 12 no-till corn acres with a cover crop today. The 1 in 4 and 1 in 2 options add cover crops beyond what the Census counts (roughly 1.6 and 2.5 times today's cover-crop acres), so they are what-if scenarios, not a different reading of the Census. Where a cover crop sits barely changes the total, because it cuts about as much carbon on a no-till field as on a tilled one. EQIP and H2Ohio cost-share can help pay for one.</p>
+    <p class="sub">The Ag Census counts no-till and cover crops separately and does not say how many fields have both; taking the two as unrelated gives about 1 in 12 no-till corn acres with a cover crop today. The 1 in 4 and 1 in 2 options add cover crops beyond what the Census counts (roughly 1.6 and 2.5 times today's cover-crop acres at the starting no-till guess; less at lower no-till settings), so they are what-if scenarios, not a different reading of the Census. Where a cover crop sits barely changes the total, because it cuts about as much carbon on a no-till field as on a tilled one. EQIP and H2Ohio cost-share can help pay for one.</p>
   </details>
 
   <details class="d"><summary>Show as a table</summary>
@@ -146,7 +150,7 @@
       <div class="field"><span class="lbl" id="lu">Show</span>
         <div class="switch" role="group" aria-labelledby="lu" id="usw"><button data-u="bu" aria-pressed="true">$ per bushel</button><button data-u="ac" aria-pressed="false">$ per acre of corn</button></div></div>
     </div>
-    <p class="cap">Average credit to the plant per documented bushel (or acre of corn), 2026 rate, averaged over the corn within 50 miles of each plant, Indiana included. A carbon value before step rounding: not what one more bushel adds to a plant's credit (section 4a), and not a premium offered to growers.</p>
+    <p class="cap">Average credit to the plant per documented bushel (or acre of corn), 2026 rate, averaged over the corn within 50 miles of each plant, Indiana included. A carbon value before step rounding: not what one more bushel adds to a plant's credit (section 5a), and not a premium offered to growers.</p>
     <div class="tablewrap"><table id="valtable" class="cards"><thead></thead><tbody></tbody></table></div>
     <p class="note">At the same practice, each 0.1 lb less nitrogen per bushel harvested is worth about 10 cents more per bushel to a plant. Counties in the same USDA soil region score alike, so plant areas differ little; your own nitrogen rate matters more. The averages cover every county in each 50-mile circle, Indiana included. For your own fields, use the <a href="https://ohiocornandwheat.org/about-us/corn-marketing-program/#45z-calculator" target="_top" rel="noopener">Ohio Corn &amp; Wheat 45Z calculator</a>; its figures come out about 10 cents lower because it measures against your own conventional field rather than USDA's default for undocumented corn.</p>
   </details>
@@ -165,7 +169,8 @@
   const fmtUSD = (v) => "$" + (v / 1e6).toFixed(1) + "M";
   const pct = (v) => Math.round(v * 100) + "%";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const RLAB = { "r0.5": "half", "r0.75": "three quarters" };
+  const RLAB = { "r0.1": "a tenth of", "r0.25": "a quarter of", "r0.5": "half", "r0.75": "three quarters of" };
+  const RACRES = { "r0.1": "about 1 in 20", "r0.25": "about 1 in 8", "r0.5": "about 1 in 4", "r0.75": "about 1 in 3" };
   const CLAB = { census: "about 1 in 12", q25: "1 in 4", q50: "1 in 2" };
   const STATE = { OH: "Ohio", IN: "Indiana", MI: "Michigan" };
   const state = { r: "r0.5", c: "census", u: "bu" };
@@ -202,7 +207,7 @@
 
   function renderBars() {
     const r = state.r, c = state.c;
-    $("legr").textContent = `Now: ${RLAB[r]} of the all-crop no-till rate; cover crops on ${CLAB[c]} of no-till corn.`;
+    $("legr").textContent = `Now: cover crops on ${CLAB[c]} of no-till corn; corn no-till ${RACRES[r]} acres.`;
     const x = (v) => v / MAXS * 100;
     const grid = [0.5, 1, 1.5, 2, 2.5, 3, 3.5].filter(g => g <= MAXS + 1e-9);
     const lab = (v, text) => `<span class="val" style="--x:${x(v)}%">${text}</span>`;
@@ -223,7 +228,7 @@
       const s = p.supply[r], n = p.need, k = supOf(p, r, c);
       const ohio = p.state !== "OH" && p.ohio_share != null ? ` About ${pct(p.ohio_share)} of the corn within 50 miles of this plant is in Ohio.` : "";
       tipOn(document.querySelector(`.track[data-k="${CSS.escape("s-" + p.name)}"]`),
-        `<strong>${esc(p.name)}</strong><b>What a full step takes:</b> about ${fmtM(n.bu_nt)} bu of documented no-till corn a year, ${n.pct_intake_nt}% of the ${fmtM(p.intake_bu)} bu it uses at capacity (each such bushel cuts about ${(n.g_nt / 1000).toFixed(1)} kg CO2e in this area); ${fmtM(n.bu_ntcc)} bu if the corn also had a cover crop. Halfway to its next line, half as much. The step is worth ${fmtUSD(p.step_value_usd)} a year to the plant.<br><b>Nearby:</b> about ${fmtM(s.gross_qual_bu)} bu of the ${fmtM(s.gross_corn_bu)} bu grown within 50 miles is no-till or cover-crop corn (2022 Census, corn no-till at ${RLAB[r]} the all-crop rate). After sharing with overlapping plants, this plant's share is ${fmtM(s.nt_bu + s.cc_only_bu)} bu: ${fmtM(s.nt_bu)} bu no-till (${fmtM(k.both_bu)} bu of it also with a cover crop) and ${fmtM(s.cc_only_bu)} bu with a cover crop only. It would cover <b>${pctS(k.S_all)} of a full step</b> if all of it were documented, ${pctS(k.S_half)} if half were.${k.capped ? ` That is more documented corn than the plant buys in a year, so only its intake counts, the bushels with the largest cut first.` : ""}${ohio}`);
+        `<strong>${esc(p.name)}</strong><b>What a full step takes:</b> about ${fmtM(n.bu_nt)} bu of documented no-till corn a year, ${n.pct_intake_nt}% of the ${fmtM(p.intake_bu)} bu it uses at capacity (each such bushel cuts about ${(n.g_nt / 1000).toFixed(1)} kg CO2e in this area); ${fmtM(n.bu_ntcc)} bu if the corn also had a cover crop. Halfway to its next line, half as much. The step is worth ${fmtUSD(p.step_value_usd)} a year to the plant.<br><b>Nearby:</b> about ${fmtM(s.gross_qual_bu)} bu of the ${fmtM(s.gross_corn_bu)} bu grown within 50 miles is no-till or cover-crop corn (2022 Census, corn no-tilled at ${RLAB[r]} the all-crop rate: about ${Math.round(s.nt_pct_corn)}% of the corn within 50 miles). After sharing with overlapping plants, this plant's share is ${fmtM(s.nt_bu + s.cc_only_bu)} bu: ${fmtM(s.nt_bu)} bu no-till (${fmtM(k.both_bu)} bu of it also with a cover crop) and ${fmtM(s.cc_only_bu)} bu with a cover crop only. It would cover <b>${pctS(k.S_all)} of a full step</b> if all of it were documented, ${pctS(k.S_half)} if half were.${k.capped ? ` That is more documented corn than the plant buys in a year, so only its intake counts, the bushels with the largest cut first.` : ""}${ohio}`);
     });
     const S = (p) => supOf(p, r, c);
     const nP = plants.length;
@@ -231,7 +236,7 @@
     const not = (a, f) => (a.length < nP && a.length >= nP - 4) ? ` (not ${list(plants.filter(f).map(p => p.name))})` : "";
     const fullAll = plants.filter(p => S(p).S_all >= 1), fullHalf = plants.filter(p => S(p).S_half >= 1), halfHalf = plants.filter(p => S(p).S_half >= 0.5);
     const lift = plants.reduce((a, p) => a + S(p).nteq_bu / supOf(p, r, "census").nteq_bu, 0) / nP - 1;
-    $("bartake").innerHTML = `<b>What this shows.</b> If all the qualifying corn near them were documented, it would cover a full step at ${cnt(fullAll)}${not(fullAll, p => S(p).S_all < 1)}. If half of it were, it would cover a full step at ${cnt(fullHalf)}${not(fullHalf, p => S(p).S_half < 1)}, and a plant halfway to its next line at ${cnt(halfHalf)}${not(halfHalf, p => S(p).S_half < 0.5)}. ${c !== "census" ? `Adding a cover crop to ${CLAB[c]} of the no-till corn would add about ${Math.round(lift * 100)}% to supply, because those bushels cut about two-thirds more carbon. ` : ""}No plant's real distance to its next line is public, so read the two lines as cases, not a forecast. Feed and export buyers, which take much of Ohio's corn, aren't counted.`;
+    $("bartake").innerHTML = `<b>What this shows.</b> With corn no-tilled on ${RACRES[r]} acres, if all the qualifying corn near them were documented, it would cover a full step at ${cnt(fullAll)}${not(fullAll, p => S(p).S_all < 1)}. If half of it were, it would cover a full step at ${cnt(fullHalf)}${not(fullHalf, p => S(p).S_half < 1)}, and a plant halfway to its next line at ${cnt(halfHalf)}${not(halfHalf, p => S(p).S_half < 0.5)}. ${c !== "census" ? `Adding a cover crop to ${CLAB[c]} of the no-till corn would add about ${Math.round(lift * 100)}% to supply, because those bushels cut about two-thirds more carbon. ` : ""}No plant's real distance to its next line is public, so read the two lines as cases, not a forecast. Feed and export buyers, which take much of Ohio's corn, aren't counted.`;
     $("bartable").querySelector("tbody").innerHTML = plants.map(p => { const n = p.need, k = supOf(p, r, c);
       const oth = p.competitors.filter(o => !o.same_company);
       const others = oth.length ? `${p.n_other_companies} ${p.n_other_companies === 1 ? "company" : "companies"}; nearest ${oth.slice(0, 2).map(o => `${o.name} (${o.company}, ${o.miles} mi)`).join(", ")}` : "none";
@@ -257,7 +262,7 @@
     });
   }
   $("rsw").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.r = b.dataset.r;
-    [...$("rsw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderBars(); $("sr").textContent = "Supply bars updated: corn no-till at " + b.textContent.toLowerCase() + " the Census rate"; });
+    [...$("rsw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderBars(); $("sr").textContent = "Supply bars updated: corn no-tilled on " + RACRES[state.r] + " acres"; });
   $("csw").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.c = b.dataset.c;
     [...$("csw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderBars(); $("sr").textContent = "Supply bars updated: cover crops on " + CLAB[state.c] + " of the no-till corn"; });
 

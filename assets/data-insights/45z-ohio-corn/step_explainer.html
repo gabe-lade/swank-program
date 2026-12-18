@@ -14,7 +14,7 @@
      points. Credit = 2026 rate × 0.1 × steps, one step per 5-point line crossed below 47.5
      (§45Z rounds (50 − score)/50 to the nearest 0.1). Data: ./data/45z_plants_data.js
      (code/09_plant_page_data.R): need.g_nt, intake_bu, step_value_usd. Green marks under the share
-     slider: nearby supply from section 4c's central case (supply["r0.5"].cc.census nteq_half_bu and
+     slider: nearby supply from section 3b's central case (supply["r0.5"].cc.census nteq_half_bu and
      nteq_bu, no-till-equivalent bushels at this plant's g_nt) divided by intake. Same-origin only: sizes
      its own iframe. -->
 
@@ -37,7 +37,7 @@
   .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
   .presets button { border: 1px solid #D8D3CA; background: #fff; border-radius: 7px; padding: 4px 8px; font-family: inherit; font-size: 11.5px; font-weight: 600; color: #56534D; cursor: pointer; }
   .presets button:hover { background: #F4F1EB; }
-  /* Nearby-supply marks under the share slider (section 4c's central case) */
+  /* Nearby-supply marks under the share slider (section 3b's central case) */
   .slider-wrap { position: relative; }
   .ticks { position: relative; height: 18px; margin: 0 0 2px; }
   .tick { position: absolute; top: 0; transform: translateX(-50%); font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #2F6B3A; white-space: nowrap; }
@@ -89,7 +89,7 @@
   </div>
   <svg id="chart" viewBox="0 0 860 300" role="img" aria-labelledby="charttitle"><title id="charttitle">The 45Z credit per gallon rises in steps as a plant's carbon score falls</title></svg>
   <div class="readout" id="readout" aria-live="polite"></div>
-  <p class="note">No plant publishes its score, so the starting score is a what-if (section 4b shows what public evidence suggests for each plant). A documented no-till bushel's carbon cut is the average in each plant's area at 0.95 lb of nitrogen per bushel harvested; a cover crop as well cuts about 1.6 times as much, so fewer bushels do the same job. 2026 credit of $1.09 a gallon at full rate; plants at nameplate capacity, 2.9 gallons per bushel. <span id="supplynote">Green marks: this plant's share of the qualifying corn within 50 miles (split with overlapping plants by size), counted as no-till bushels by the carbon it cuts, as a share of what the plant buys, if half or all of it were documented; section 4c's central case (2022 Census baseline). Feed, export and other buyers aren't counted, and a plant could also outbid its neighbors or buy farther away.</span></p>
+  <p class="note">No plant publishes its score, so the starting score is a what-if (section 5b shows what public evidence suggests for each plant). A documented no-till bushel's carbon cut is the average in each plant's area at 0.95 lb of nitrogen per bushel harvested; a cover crop as well cuts about 1.6 times as much, so fewer bushels do the same job. 2026 credit of $1.09 a gallon at full rate; plants at nameplate capacity, 2.9 gallons per bushel. <span id="supplynote">Green marks: this plant's share of the qualifying corn within 50 miles (split with overlapping plants by size), counted as no-till bushels by the carbon it cuts, as a share of what the plant buys, if half or all of it were documented; section 3b's central case (2022 Census baseline). Feed, export and other buyers aren't counted, and a plant could also outbid its neighbors or buy farther away.</span></p>
 </div>
 <noscript><p style="padding:16px">The chart needs JavaScript.</p></noscript>
 
@@ -200,7 +200,7 @@
       : "";
     if (sup && share > sup.all + 0.0005) now += `That is more than ${esc(p.name)}'s share of the qualifying corn nearby (about ${Math.round(sup.all * 100)}%). `;
     html += `${now}${nlTxt} A whole step, from just below one line to just below the next (5 points), takes about ${Math.round(fullStep * 100)}% of its corn, ${fmtM(fullStep * p.intake_bu)} bushels.`;
-    if (sup) html += `<p class="supply-line"><b>${esc(p.name)}'s share of the corn nearby:</b> the qualifying corn within 50 miles, split with overlapping plants by size, would lower its score about ${(sup.all * ptsFull).toFixed(1)} points if all of it were documented, ${Math.round(sup.all * ptsFull / 5 * 100)}% of a full step, and about ${(sup.half * ptsFull).toFixed(1)} points (${Math.round(sup.half * ptsFull / 5 * 100)}%) if half were. That is before feed, export and other buyers take any, and uses the 2022 Census baseline (section 4c's central case). Section 4c compares every plant.</p>`;
+    if (sup) html += `<p class="supply-line"><b>${esc(p.name)}'s share of the corn nearby:</b> the qualifying corn within 50 miles, split with overlapping plants by size, would lower its score about ${(sup.all * ptsFull).toFixed(1)} points if all of it were documented, ${Math.round(sup.all * ptsFull / 5 * 100)}% of a full step, and about ${(sup.half * ptsFull).toFixed(1)} points (${Math.round(sup.half * ptsFull / 5 * 100)}%) if half were. That is before feed, export and other buyers take any, and uses the 2022 Census baseline (section 3b's central case). Section 3b compares every plant.</p>`;
     $("readout").innerHTML = html;
     drawTicks(sup);
     fitFrame();
