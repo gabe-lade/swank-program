@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Where growers with good records could benefit: Ohio counties by nearby plants' supply and competition</title>
+<title>Where buyers may compete for corn with records: Ohio counties by nearby plants' supply and competition</title>
 
 <!-- Embed for the Swank site page data-insights/45z-ohio-corn.md (block "plant-premium-map").
      One chart: Ohio counties shaded by two tests (nearby plants short of documented corn for a
-     full step if half of the qualifying corn is documented; more than one company buying), with a legend and the
+     full step if half of the no-till and cover-crop corn is documented; more than one company buying), with a legend and the
      county table in a disclosure. A second switch (since 2026-12-18) sets how much corn is no-tilled
      (by_r in the data, one entry per option). Reads tier, n_buyers, S_full and plants from the county data
      file (06_supply_need.R via 07_web_data.R). The county map had the same view until 2026-11-16;
@@ -48,9 +48,12 @@
   .switch button[aria-pressed="true"] { color: #fff; border-color: transparent; background: #BB0000; }
   .switch button:hover:not([aria-pressed="true"]) { background: #F4F1EB; }
   .count { font-size: 12.5px; color: #56534D; margin: 10px 0 0; border-top: 1px solid #EFECE6; padding-top: 10px; }
+  .mine { font-size: 12.5px; color: #33302B; margin: 10px 0 0; border-top: 1px solid #EFECE6; padding-top: 10px; }
+  .mine + .count { border-top: 0; padding-top: 0; }
+  .county.sel { pointer-events: none; fill: none; stroke: #1A1A19; stroke-width: 2.6; }
   .count b { font-family: 'Source Serif 4', serif; font-size: 18px; font-weight: 600; color: #33302B; display: block; }
 
-  .tooltip { position: absolute; width: max-content; pointer-events: none; background: #fff; border: 1px solid #D8D3CA; box-shadow: 0 2px 10px rgba(0,0,0,0.10); border-radius: 8px; padding: 8px 11px; font-size: 12.5px; max-width: 300px; opacity: 0; transition: opacity 0.08s; z-index: 5; }
+  .tooltip { position: absolute; width: max-content; overflow-wrap: anywhere; pointer-events: none; background: #fff; border: 1px solid #D8D3CA; box-shadow: 0 2px 10px rgba(0,0,0,0.10); border-radius: 8px; padding: 8px 11px; font-size: 12.5px; max-width: 300px; opacity: 0; transition: opacity 0.08s; z-index: 5; }
   .tooltip strong { display: block; font-family: 'Source Serif 4', serif; font-size: 14.5px; color: #33302B; }
 
   details { margin: 12px 0 0; }
@@ -75,22 +78,23 @@
 <div id="wrap">
   <div class="maplay">
     <div class="mapbox">
-      <svg id="map" role="group" aria-label="Map of Ohio counties shaded by whether nearby plants may compete for documented corn. Tab through the counties, or open the table below." preserveAspectRatio="xMidYMid meet"></svg>
+      <svg id="map" role="group" aria-label="Map of Ohio counties shaded by whether buyers may compete for corn with records. Tab through the counties, or open the table below." preserveAspectRatio="xMidYMid meet"></svg>
       <div class="tooltip" id="tip" aria-hidden="true"></div>
     </div>
     <div>
-      <p class="lt">Where plants may pay extra · an illustration, not a forecast</p>
-      <div class="gapsw"><span class="lbl" id="lg">How far plants are from their next step (not public)</span>
-        <div class="switch" role="group" aria-labelledby="lg" id="gsw"><button data-g="full" aria-pressed="true">A full step</button><button data-g="half" aria-pressed="false">Halfway</button></div></div>
-      <div class="gapsw"><span class="lbl" id="lr">How often is corn no-tilled, year after year? (every county; also sets the 3b chart)</span>
-        <div class="switch" role="group" aria-labelledby="lr" id="rsw"><button data-r="r0.1" aria-pressed="false">1 in 20 corn acres (5%)</button><button data-r="r0.25" aria-pressed="false">1 in 8 (12%)</button><button data-r="r0.5" aria-pressed="true">1 in 4 (24%), our starting guess</button><button data-r="r0.75" aria-pressed="false">1 in 3 (35%)</button></div></div>
+      <p class="lt">Where buyers may compete for corn with records · an illustration, not a forecast</p>
+      <div class="gapsw"><span class="lbl" id="lg">How much more does a plant need? (plants don't publish this)</span>
+        <div class="switch" role="group" aria-labelledby="lg" id="gsw"><button data-g="full" aria-pressed="true">A full step (5 points)</button><button data-g="half" aria-pressed="false">Half a step (2.5 points)</button></div></div>
+      <div class="gapsw"><span class="lbl" id="lr">About how many corn acres stay in no-till? (a statewide estimate; also changes the 3b plant chart)</span>
+        <div class="switch" role="group" aria-labelledby="lr" id="rsw"><button data-r="r0.1" aria-pressed="false">1 in 20</button><button data-r="r0.25" aria-pressed="false">1 in 8</button><button data-r="r0.5" aria-pressed="true">1 in 4 (starting estimate)</button><button data-r="r0.75" aria-pressed="false">1 in 3</button></div></div>
       <div id="legend"></div>
+      <p class="mine" id="mine" hidden></p>
       <p class="count" id="count"></p>
     </div>
   </div>
-  <p class="note">Two tests, from the same arithmetic as the plant-by-plant chart on this page: the plants whose 50-mile circles cover the county would fall short of a full step (half a step with <em>Halfway</em> selected) from the documented corn around them if half of the qualifying corn is documented (cover crops as in the 2022 Census, and no plant using more documented corn than it buys), and more than one company buys corn there. USDA's Census counts no-till on all cropland, not by crop, and corn is no-tilled far less often than soybeans, so we start from half of each county's all-cropland rate, about 1 in 4 corn acres in Ohio: an assumption, not a measurement. Where beans are no-tilled but corn is tilled, pick a lower setting; less no-till corn means plants run shorter. Neither switch changes what your own bushel is worth. The switch compares plants that need a full 5-point step with plants halfway to their next step, which need half as much; nobody outside a plant knows which is closer to the truth. Plants owned by the same company count as one buyer, and two companies counted in a county may not both be within reach of every farm in it; Indiana and Michigan plants within 100 miles of Ohio are included. Hatched counties are mostly more than 50 miles from any plant; under USDA's rules for tracking documented grain their documented corn counts only if it reaches a plant through buyers that keep records. Hover or tap a county for its buyers and coverage; the table lists every county.</p>
+  <p class="note">Each county gets two checks, using the same arithmetic as the plant chart below (3b). First, do at least two companies buy corn within 50 miles? Plants owned by one company count as one buyer, so in Putnam County POET's three plants count once. Second, would those plants run short of corn with records if growers documented half of the no-till and cover-crop corn? Plants don't publish how much they need, so try both a full step and half a step. USDA reports no-till for all crops together. For corn we start at half of each county's rate, about 1 in 4 corn acres statewide. If neighbors till before corn even where they no-till beans, try 1 in 8 or 1 in 20. Neither switch changes what your own bushel is worth. Plants in Indiana and Michigan within 100 miles of Ohio are included. Check your own hauling distance to each plant. Tap or point to a county for its buyers. The table lists every county.</p>
   <details id="tbl"><summary>Show counties as a table</summary>
-    <p class="swipe">Swipe the table sideways for buyers and plants; the county stays on the left.</p><div class="tablewrap"><table id="maptable"><thead><tr><th>County</th><th>Result</th><th class="n">Buying companies within 50 mi</th><th>Plants within 50 mi</th><th class="n" id="sth">Nearby documented corn as % of what the plants need (half of it documented)</th></tr></thead><tbody></tbody></table></div>
+    <p class="swipe">Swipe the table sideways for buyers and plants; the county stays on the left.</p><div class="tablewrap"><table id="maptable"><thead><tr><th>County</th><th>Result</th><th class="n">Buying companies within 50 mi</th><th>Plants within 50 mi</th><th class="n" id="sth">How much of a full step local corn covers (records on half the no-till and cover-crop corn)</th></tr></thead><tbody></tbody></table></div>
   </details>
 </div>
 <noscript><p style="padding:16px">The map needs JavaScript.</p></noscript>
@@ -119,10 +123,13 @@
     m.style.setProperty("--if", Math.min(9 * k, 14).toFixed(2) + "px");
   }
 
-  // Same tier strings, labels and fills as county_values.html
+  // Same tier strings and fills as county_values.html (the labels here are worded for this map)
   const TIERS = ["Both: plants short, competing buyers", "One of the two", "Neither", "Mostly beyond 50 mi of a plant"];
-  const LABEL = ["Short supply and several buyers: nearby plants may fall short of documented corn, and more than one company buys", "One of the two", "Neither: nearby plants likely have enough documented corn, and one company buys; a plant may still pay, but has less reason to", "Mostly more than 50 miles from a plant: your corn can still count if your elevator passes the records on"];
-  const SHORT = ["Short supply and several buyers", "One of the two", "Neither", "Beyond 50 miles"];
+  const LABEL = ["At least two companies buy nearby, and plants may run short of corn with records", "One of the two: several buyers, or a possible shortage", "One company buys nearby, and plants likely have enough; ask about a premium anyway", "Stripes: most of the county is more than 50 miles from a plant; your elevator may still pass your records on"];
+  const SHORT = ["Several buyers, possible shortage", "One of the two", "One buyer, likely enough corn", "Mostly beyond 50 miles"];
+  // The middle shade is one test or the other. Which one follows from the buyer count: with two or more
+  // companies it is the buyer test, so the plants likely have enough; with one, it is the shortage test.
+  const shortOf = (c, t) => t === 1 ? (c.n_buyers >= 2 ? "Several buyers, likely enough corn" : "One buyer, possible shortage") : SHORT[t];
   const FILLS = ["#253494", "#41b6c4", "#c7e9b4", "url(#hatch)"];
   // gap: "full" = plants need a full 5-point step; "half" = halfway to the next step.
   // r: corn no-till as a share of the Census all-cropland rate (0.5 default). by_r[r] = [S_full, S_typical, tier, halfway tier].
@@ -131,17 +138,24 @@
   const byR = (c) => (c.by_r && c.by_r[state.r]) || [c.S_full, c.S_typical, TIERS.indexOf(c.tier), TIERS.indexOf(c.tier_half)];
   const tierOf = (c) => TIERS[byR(c)[state.gap === "half" ? 3 : 2]];
   const sOf = (c) => byR(c)[state.gap === "half" ? 1 : 0];
-  const needTxt = () => state.gap === "half" ? "of what half a step takes" : "of a full step";
+  const needTxt = () => state.gap === "half" ? "of half a step" : "of a full step";
   // An unknown tier must not show as the strongest category: flag it and draw it as "Neither"
+  // Shortage test for the shading (same rule as the "may run short" wording): strongest tier, or the middle tier with one buyer
+  const isShort = (c, t) => t === 0 || (t === 1 && c.n_buyers < 2);
+  // Coverage as a percent that never contradicts the shortage wording: the data carry two decimals, so a share just
+  // under 1 (Knox at half a step, 0.997) can round to 100% while the plants are short; say "just under 100%" then.
+  const pct = (S, short) => { const r = Math.round(S * 100); return short && r >= 100 ? "just under 100%" : !short && r < 100 ? "100%" : r + "%"; };
+  const about = (p) => p.startsWith("just") ? p : "about " + p;
   const tierIdx = (c) => { const i = TIERS.indexOf(tierOf(c)); if (i < 0) { console.warn("Unknown tier for", c.name, tierOf(c)); return 2; } return i; };
 
   const tip = $("tip"), box = tip.parentElement;
   function showTip(ev, c, keyboard) {
     const t = tierIdx(c), S = sOf(c);
-    tip.innerHTML = `<strong>${esc(c.name)} County</strong><b>${SHORT[t]}</b><br><span class="muted">${c.n_buyers} buying ${c.n_buyers === 1 ? "company" : "companies"} within 50 miles` +
-      (S != null && t < 3 ? `; nearby documented corn would cover about ${Math.round(S * 100)}% ${needTxt()} for those plants if half of the qualifying corn is documented` : "") +
-      (c.plants && c.plants.length ? `.<br>Plants: ${c.plants.map(esc).join(", ")}` : "") + `</span>`;
+    tip.innerHTML = `<strong>${esc(c.name)} County</strong><b>${shortOf(c, t)}</b><br><span class="muted">${c.n_buyers} buying ${c.n_buyers === 1 ? "company" : "companies"} within 50 miles.` +
+      (S != null && t < 3 ? ` If growers document half the no-till and cover-crop corn, it covers ${about(pct(S, isShort(c, t)))} ${needTxt()} for those plants.` : "") +
+      (c.plants && c.plants.length ? `<br>Plants: ${c.plants.map(esc).join(", ")}` + (t === 3 ? " (within 50 miles of only part of the county)" : "") : "") + `</span>`;
     const wrap = box.getBoundingClientRect();
+    tip.style.maxWidth = Math.max(120, Math.min(300, wrap.width - 8)) + "px";   // phones: never wider than the frame
     let x, y;
     if (keyboard) { const b = ev.target.getBoundingClientRect(); x = b.left - wrap.left + b.width / 2; y = b.bottom - wrap.top + 6; }
     else { x = ev.clientX - wrap.left + 14; y = ev.clientY - wrap.top + 14; }
@@ -169,6 +183,7 @@
     const p = el("path", { d: c.d, class: "county", tabindex: 0, role: "img" });
     paths.push([p, c]);
     p.addEventListener("mousemove", ev => showTip(ev, c));
+    p.addEventListener("click", ev => showTip(ev, c));   // a tap on a phone
     p.addEventListener("mouseleave", hideTip);
     p.addEventListener("focus", ev => showTip(ev, c, true));
     p.addEventListener("blur", hideTip);
@@ -204,18 +219,55 @@
     const same = opts.filter(r => tiersAt(r) === now);
     if (same.length < 2) return "";
     const names = same.map(r => RSHORT[r] || r);
-    return ` <span style="color:#6C6A64">The map is the same at ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} in ${state.gap === "half" ? "this halfway case" : "this full-step case"}: at those settings, less no-till corn doesn't change which counties' plants look short of it.</span>`;
+    return ` <span style="color:#6C6A64">The map is the same at ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} with ${state.gap === "half" ? "half a step" : "a full step"}. At these settings the same counties still look short. See 3b for how much the shortage changes.</span>`;
   }
   function paint() {
     paths.forEach(([p, c]) => { const t = tierIdx(c);
       p.setAttribute("fill", FILLS[t]);
-      p.setAttribute("aria-label", `${c.name} County: ${SHORT[t]}, ${c.n_buyers} buying ${c.n_buyers === 1 ? "company" : "companies"} within 50 miles`); });
+      p.setAttribute("aria-label", `${c.name} County: ${shortOf(c, t)}, ${c.n_buyers} buying ${c.n_buyers === 1 ? "company" : "companies"} within 50 miles`); });
     const nBoth = D.counties.filter(c => tierIdx(c) === 0).length, nOne = D.counties.filter(c => tierIdx(c) === 1).length;
-    $("count").innerHTML = `<b>${nBoth} of ${D.counties.length} counties</b> meet both conditions; ${nOne} meet one${state.gap === "half" ? ", if plants are halfway to their next step" : ", if plants need a full step"}, with ${RLAB[state.r]} no-tilled. Each shading is about the plants near a county, not the county's own corn.${sameNote()}`;
-    $("sth").textContent = `Nearby documented corn as % ${needTxt()} (half of it documented)`;
+    $("count").innerHTML = `<b>${nBoth} of ${D.counties.length} counties</b> have at least two buying companies and a possible shortage. Another ${nOne} have one of the two. This assumes plants need ${state.gap === "half" ? "half a step" : "a full step"} and ${RLAB[state.r]} stay in no-till. The shading is about the plants near a county, not the county's own corn.${sameNote()}`;
+    $("sth").textContent = `How much ${needTxt()} local corn covers (records on half the no-till and cover-crop corn)`;
+    paintMine();
     $("maptable").querySelector("tbody").innerHTML = sorted.map(c => { const t = tierIdx(c), S = sOf(c);
-      return `<tr><td>${esc(c.name)}</td><td>${SHORT[t]}</td><td class="n">${c.n_buyers}</td><td>${(c.plants || []).map(esc).join(", ") || "—"}</td><td class="n">${S != null && t < 3 ? Math.round(S * 100) + "%" : "—"}</td></tr>`; }).join("");
+      return `<tr><td>${esc(c.name)}</td><td>${shortOf(c, t)}</td><td class="n">${c.n_buyers}</td><td>${(c.plants || []).map(esc).join(", ") || "—"}</td><td class="n">${S != null && t < 3 ? pct(S, isShort(c, t)) : "—"}</td></tr>`; }).join("");
   }
+  // The county the reader picked in the 2a map (another frame on the page) arrives through sessionStorage,
+  // key "45z-ohio-corn-2a", JSON {fips, county, practice, n}; the key is removed when the pick is cleared.
+  const C_KEY = "45z-ohio-corn-2a";
+  let mine = null;
+  const selPath = el("path", { class: "county sel", "aria-hidden": "true", d: "" }); gP.before(selPath);
+  function readMine(raw) {
+    mine = null;
+    try {
+      const v = raw ? JSON.parse(raw) : null;
+      if (v) mine = D.counties.find(c => v.fips != null && String(c.fips) === String(v.fips).padStart(5, "0")) ||
+                    D.counties.find(c => v.county && c.name.toLowerCase() === String(v.county).replace(/ county$/i, "").trim().toLowerCase()) || null;
+    } catch (e) { mine = null; }
+  }
+  function paintMine() {
+    const m = $("mine");
+    if (!mine) { m.hidden = false; m.innerHTML = "<b>Your county:</b> pick it on the county map in section 2a and it shows here with its buyers. You can also tap a county on this map for its buyers."; selPath.setAttribute("d", ""); return; }
+    selPath.setAttribute("d", mine.d);
+    const t = tierIdx(mine), S = sOf(mine), nb = mine.n_buyers, pl = (mine.plants || []).map(esc).join(", ");
+    let txt;
+    if (t === 3) txt = `Most of the county is more than 50 miles from a plant.` +
+      (pl ? ` Within 50 miles of part of it: ${nb} buying ${nb === 1 ? "company" : "companies"}, with ${(mine.plants || []).length === 1 ? "a plant" : "plants"} at ${pl}.` : "") +
+      ` Your elevator may still pass your records on.`;
+    else {
+      const short = isShort(mine, t);
+      const one = (mine.plants || []).length === 1, they = one ? "That plant" : "Those plants";
+      txt = `${nb} buying ${nb === 1 ? "company" : "companies"} within 50 miles${pl ? `, with ${one ? "a plant" : "plants"} at ${pl}` : ""}. ` +
+        (short ? `${they} may run short of corn with records` : `${they} likely ${one ? "has" : "have"} enough corn with records`) +
+        (S != null ? `. If growers document half the no-till and cover-crop corn, it covers ${about(pct(S, short))} ${needTxt()}.` : ".") +
+        (t === 0 ? " Ask more than one buyer about a premium." : short ? " Ask your buyer about a premium." : " Ask your buyer about a premium anyway.");
+    }
+    m.innerHTML = `<b>Your county (from the map above): ${esc(mine.name)}.</b> ${txt}`;
+    m.hidden = false;
+  }
+  try { readMine(sessionStorage.getItem(C_KEY)); } catch (e) {}
+  window.addEventListener("storage", e => { if (e.key === C_KEY || e.key === null) { try { readMine(sessionStorage.getItem(C_KEY)); } catch (x) { mine = null; } paintMine(); fitFrame(); } });
+
   $("gsw").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.gap = b.dataset.g;
     [...$("gsw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); hideTip(); paint(); fitFrame(); });
   // This switch and its twin in the other section (3a map / 3b chart, separate frames on the page) stay in

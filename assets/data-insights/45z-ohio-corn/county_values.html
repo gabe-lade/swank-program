@@ -73,8 +73,9 @@
   .takeaway { background: #F7F4EE; border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.5; color: #33302B; margin: 0 0 12px; }
   .zc-h { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; color: #9A968D; margin: 14px 0 7px; }
   .bars { display: grid; gap: 7px; }
-  .bar .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: #56534D; }
+  .bar .lab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 12.5px; color: #56534D; }
   .bar .lab b { color: #33302B; white-space: nowrap; }
+  .bar .lab b.zero { white-space: normal; }   /* the longer no-credit line wraps, or drops under the practice name on a phone */
   .bar .lab .ac { color: #9A968D; font-weight: 400; }
   .bar .track { height: 7px; background: #F0ECE4; border-radius: 4px; overflow: hidden; margin-top: 2px; }
   .bar .fill { height: 100%; background: #41b6c4; border-radius: 4px; }
@@ -128,7 +129,7 @@
           <select id="practice"></select>
         </div>
         <div class="zc-field">
-          <label for="nscen">Your nitrogen</label>
+          <label for="nscen">Nitrogen rate to try</label>
           <select id="nscen"></select>
         </div>
         <div class="zc-field">
@@ -142,9 +143,9 @@
 
       <div class="zc-readout" id="panel" aria-label="County details"></div>
 
-      <div class="zc-note">Values are the plant's 45Z credit at the 2026 rate, not prices offered to growers. Draft: may change with Treasury's final rule.</div>
+      <div class="zc-note">These are estimates of the plant's 45Z credit at the 2026 rate, not prices offered to you. They may change when Treasury finalizes its rule.</div>
     </div>
-    <button class="zc-more" id="zcmore" type="button" hidden>More below in this panel &darr;</button>
+    <button class="zc-more" id="zcmore" type="button" hidden>Other practices and nearby plants below &darr;</button>
   </aside>
 </div>
 <p class="sr-only" id="sr" aria-live="polite"></p>
@@ -199,20 +200,29 @@
   const RAMP = ["#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"];
   const NODATA = "#E4E0D8";
   const SCALES = {
-    bu: { breaks: [0.4, 0.6, 0.8, 1.0], labels: ["Under $0.40", "$0.40–0.60", "$0.60–0.80", "$0.80–1.00", "$1.00+"] },
-    ac: { breaks: [50, 100, 150, 200],  labels: ["Under $50", "$50–100", "$100–150", "$150–200", "$200+"] }
+    // Finer at the low end so a few cents (records only) and 30-some cents don't share a colour. Per-bushel values
+    // carry 4 decimals in the data (per-acre whole dollars); fillFor bins the value as displayed (whole cents), so a
+    // county showing 10¢ never gets the "under 10¢" colour. Zero or less is NODATA.
+    bu: { breaks: [0.1, 0.3, 0.6, 1.0], labels: ["Under 10¢", "10–29¢", "30–59¢", "60–99¢", "$1.00 or more"] },
+    ac: { breaks: [20, 50, 100, 200],  labels: ["Under $20", "$20–49", "$50–99", "$100–199", "$200 or more"] }
   };
   // The data file also carries each county's compete tier (tier, n_buyers, S_full); plant_premium_map.html (3a) reads those.
-  const PRACTICE_LABEL = { "Records only": "Records only (usual practices)" };
+  // "Records only" is the data's name; readers see the plain label (same label in 4a, breakeven_card.html)
+  const PRACTICE_LABEL = { "Records only": "Tilled corn with nitrogen records" };
   const plabel = (p) => PRACTICE_LABEL[p] || p;
+  const TITLE_NAME = { "Records only": "tilled corn with nitrogen records", "Reduced till": "documented reduced-till corn",
+                       "Cover crop": "documented corn with a cover crop", "No-till": "documented no-till corn",
+                       "No-till + cover crop": "documented no-till corn with a cover crop" };
   const N_LABEL = { "150 lb/ac": "150 lb N per acre", "180 lb/ac": "180 lb N per acre", "210 lb/ac": "210 lb N per acre",
-                    "0.8 lb/bu": "0.8 lb N per bushel (150 lb on 190 bu)", "0.95 lb/bu": "0.95 lb N per bushel (180 lb on 190 bu)" };
+                    "0.8 lb/bu": "0.8 lb N per bushel (about 150 lb an acre at 190 bu)", "0.95 lb/bu": "0.95 lb N per bushel (about 180 lb an acre at 190 bu)" };
   const N_ORDER = ["150 lb/ac", "180 lb/ac", "210 lb/ac", "0.8 lb/bu", "0.95 lb/bu"];
 
   const state = { practice: "No-till", units: "bu", n: "180 lb/ac", sel: null };
-  const fmt$ = (v) => v == null ? "—" : "$" + v.toFixed(2);
-  const fmt5 = (v) => "$" + (Math.round(v / 0.05) * 0.05).toFixed(2);   // statewide range to the nearest 5 cents, matching the page text
-  const fmtAc = (v) => v == null ? "—" : "$" + Math.round(v);
+  // Per bushel: cents under $1; a positive value under half a cent shows as "<1¢", never "0¢"
+  const fmt$ = (v) => v == null ? "—" : v > 0 && v < 0.005 ? "<1¢" : Math.round(v * 100) < 100 ? Math.round(v * 100) + "¢" : "$" + v.toFixed(2);
+  const r5 = (v) => Math.round(v / 0.05) * 0.05;   // statewide range to the nearest 5 cents
+  const range5 = (lo, hi) => r5(hi) < 1 ? `${Math.round(r5(lo) * 100)}–${Math.round(r5(hi) * 100)}¢` : `$${r5(lo).toFixed(2)}–${r5(hi).toFixed(2)}`;
+  const fmtAc = (v, pos) => v == null ? "—" : pos && Math.round(v) < 1 ? "<$1" : "$" + Math.round(v);   // pos: the per-bushel value is positive
   const val = (c, p, n) => c.usd[n || state.n][p || state.practice];
   const perAc = (c, p, n) => c.usd_ac[n || state.n][p || state.practice];   // built from unrounded $/bu × yield in 07_web_data.R
   const bin = (v, br) => { let i = 0; while (i < br.length && v >= br[i]) i++; return i; };
@@ -234,6 +244,7 @@
   $("county").addEventListener("change", e => {
     const c = D.counties.find(x => x.fips === e.target.value);
     if (c) select(c, true);
+    else { state.sel = null; paths.forEach(p => { p.classList.remove("sel"); p.setAttribute("aria-pressed", false); }); render(); }   // "Choose a county…" clears it
   });
 
   // ---- Map ----
@@ -278,14 +289,14 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 
   function fillFor(c) {
-    const v = state.units === "bu" ? val(c) : perAc(c);
+    const v = val(c);   // positive per-bushel value = some credit, in either unit
     if (v == null || v <= 0) return NODATA;
-    return RAMP[bin(v, SCALES[state.units].breaks)];
+    return RAMP[bin(state.units === "bu" ? Math.round(v * 100) / 100 : perAc(c), SCALES[state.units].breaks)];
   }
   function shortText(c) {
     const v = val(c);
-    if (!v) return "no value at this nitrogen rate";
-    return state.units === "bu" ? `${fmt$(v)} per bushel to a plant` : `${fmtAc(perAc(c))} per acre to a plant`;
+    if (!v) return "no extra 45Z credit from this practice at this nitrogen rate";
+    return state.units === "bu" ? `${fmt$(v)} a bushel to a plant` : `${fmtAc(perAc(c), val(c) > 0)} an acre to a plant`;
   }
 
   function legend() {
@@ -294,13 +305,13 @@
                    `<svg viewBox="0 0 12 12" aria-hidden="true" style="width:12px;height:12px"><path d="M6,1L11,10L1,10Z" fill="#fff" stroke="#1A1A19" stroke-width="1.5"/></svg>Indiana or Michigan plant`];
     // Colour key under the map, always in view (the panel's copy scrolled out of sight)
     const items = [state.units === "bu" ? "Per bushel to a plant:" : "Per acre to a plant:"].concat(SCALES[state.units].labels.map((l, i) => sw(RAMP[i]) + l));
-    if (D.counties.some(c => !(val(c) > 0))) items.push(sw(NODATA) + "No value at this N rate");
+    if (D.counties.some(c => !(val(c) > 0))) items.push(sw(NODATA) + "No extra credit at this N rate");
     $("key").innerHTML = items.concat(marks).map(s => `<span>${s}</span>`).join("");
   }
 
   function titles() {
-    $("maptitle").textContent = `What a documented ${state.units === "ac" ? "acre" : "bushel"} is worth to a plant: ${plabel(state.practice).toLowerCase()}`;
-    $("mapsub").textContent = `The plant's 45Z credit at the 2026 rate if it passes all of it through, assuming ${N_LABEL[state.n]}. Not a price.`;
+    $("maptitle").textContent = `What ${state.units === "ac" ? "an acre" : "a bushel"} of ${TITLE_NAME[state.practice]} is worth to a plant`;
+    $("mapsub").textContent = `Estimated 2026 45Z credit to the plant at ${N_LABEL[state.n]}. We assume the bushel's full cut in carbon score counts toward the plant's fuel score. It's not a price. Ask your buyer what it pays.`;
   }
 
   // ---- Tooltip ----
@@ -308,8 +319,8 @@
   function showTip(ev, c, keyboard) {
     const v = val(c);
     const body = v
-      ? `<span class="big">${state.units === "bu" ? fmt$(v) : fmtAc(perAc(c))}</span> ${state.units === "bu" ? "per bu" : "per acre"} to a plant<br><span class="sub">${plabel(state.practice)} · ${c.yield} bu/ac${c.yield_imputed ? " (estimated)" : ""}</span>`
-      : `<span class="sub">No value at this nitrogen rate</span>`;
+      ? `<span class="big">${state.units === "bu" ? fmt$(v) : fmtAc(perAc(c), val(c) > 0)}</span> ${state.units === "bu" ? "a bushel" : "an acre"} to a plant<br><span class="sub">${plabel(state.practice)} · ${c.yield} bu/ac${c.yield_imputed ? " (estimated)" : ""}</span>`
+      : `<span class="sub">No extra 45Z credit from ${plabel(state.practice).toLowerCase()} at this nitrogen rate</span>`;
     tip.innerHTML = `<strong>${c.name} County</strong>${body}`;
     const wrap = tip.parentElement.getBoundingClientRect();
     let x, y;
@@ -325,12 +336,12 @@
   // ---- County readout ----
   function statewide() {
     // Percentiles weighted by corn production, so the range describes most bushels, not most counties
-    const vs = D.counties.map(c => [val(c, "No-till") || 0, c.corn_bu || 0]).sort((a, b) => a[0] - b[0]);
+    const vs = D.counties.map(c => [val(c) || 0, c.corn_bu || 0]).sort((a, b) => a[0] - b[0]);
     const tot = vs.reduce((s, x) => s + x[1], 0);
     const q = (p) => { let cum = 0; for (const [v, w] of vs) { cum += w; if (cum >= p * tot) return v; } return vs[vs.length - 1][0]; };
     $("panel").innerHTML =
       `<p class="name">Pick your county</p><p class="meta">Use the list above, or select it on the map.</p>` +
-      `<p class="takeaway">Statewide, a documented no-till bushel is worth about <b>${fmt5(q(0.1))}–${fmt5(q(0.9))}</b> to a plant for 80% of Ohio's corn bushels, assuming ${N_LABEL[state.n]}. That's the plant's credit, not a price.</p>`;
+      `<p class="takeaway">Statewide, a bushel of ${TITLE_NAME[state.practice]} is worth about <b>${range5(q(0.1), q(0.9))}</b> to a plant for 80% of Ohio's corn bushels, at ${N_LABEL[state.n]}. That's the plant's credit, not a price.</p>`;
   }
   function select(c, announce) {
     state.sel = c;
@@ -339,39 +350,57 @@
     const max = Math.max(1.3, ...D.practices.map(p => val(c, p) || 0));
     const bars = D.practices.map(p => {
       const v = val(c, p), cur = p === state.practice;
-      const amt = v ? `${fmt$(v)} <span class="ac">· ${fmtAc(perAc(c, p))}/ac</span>` : `<span class="ac">No value at this N rate</span>`;
-      return `<div class="bar${cur ? " cur" : ""}"><div class="lab"><span>${plabel(p)}${cur ? " (on map)" : ""}</span><b>${amt}</b></div>` +
+      const amt = v ? `${fmt$(v)} <span class="ac">· ${fmtAc(perAc(c, p), v > 0)}/ac</span>` : `<span class="ac">No extra credit at this N rate</span>`;
+      return `<div class="bar${cur ? " cur" : ""}"><div class="lab"><span>${plabel(p)}${cur ? " (on map)" : ""}</span><b${v ? "" : ' class="zero"'}>${amt}</b></div>` +
              `<div class="track"><div class="fill" style="width:${Math.max(0, (v || 0) / max * 100)}%"></div></div></div>`;
     }).join("");
-    const nt = val(c, "No-till");
+    const v = val(c, state.practice), pl = plabel(state.practice), plc = pl.toLowerCase();
     const near = c.plants.length
       ? `<ul>${c.plants.map(n => { const p = D.plants.find(q => q.name === n);
-          return `<li>${n} (${p.company}, ${p.capacity_mgy} million gal/yr)</li>`; }).join("")}</ul>`
+          return `<li>${n} (${p.company})</li>`; }).join("")}</ul>`
       : `<p class="note">No ethanol plant is within 50 miles of most of this county. Documented corn has to reach a plant to count.</p>`;
     // Whether these plants may compete for documented corn is section 3a's question (plant_premium_map.html)
-    const compete = c.plants.length ? `<p class="note">Whether these plants may compete for documented corn is in section 3.</p>` : "";
-    const takeaway = nt >= 0.15
-      ? `<b>${c.name} County:</b> documented no-till could be worth about <b>${fmt$(nt)}/bu (${fmtAc(perAc(c, "No-till"))}/acre)</b> to ${c.plants.length ? "a nearby plant" : "a plant, if it reaches one (no plant is within 50 miles of most of this county)"}. You'd get a share of that, minus paperwork costs, if a plant offers to pay for it.`
-      : `<b>${c.name} County:</b> at ${N_LABEL[state.n]}, documented no-till corn here scores near the default for undocumented corn (worth ${nt ? "about " + fmt$(nt) + "/bu" : "nothing"} to a plant). Fewer pounds of nitrogen per bushel harvested would raise that; try the nitrogen menu.`;
+    const compete = c.plants.length ? `<p class="note">Ask your elevator whether it ships to any of these plants. Section 3 shows which may need more corn with records.</p>` : "";
+    // Every summary below comes from the practice selected on the map, not a fixed one
+    const toPlant = c.plants.length ? "a nearby plant" : "a plant, if it reaches one (no plant is within 50 miles of most of this county)";
+    const lowN = "Fewer pounds of nitrogen per bushel harvested would raise it. Try the nitrogen menu.";
+    const takeaway = !v
+      ? `<b>${c.name} County, ${plc}, ${N_LABEL[state.n]}:</b> no extra 45Z credit from this practice at this nitrogen rate. Corn like this scores at or above the standard score for corn without records. ${lowN}`
+      : `<b>${c.name} County, ${plc}, ${N_LABEL[state.n]}:</b> ${fmt$(v) === "<1¢" ? `less than <b>1¢ a bushel (${fmtAc(perAc(c), true)} an acre)</b>` : `about <b>${fmt$(v)} a bushel (${fmtAc(perAc(c), true)} an acre)</b>`} to ${toPlant}. That's the plant's credit, not a price. You'd get part of it only if a buyer pays a premium, and you'd pay for the records.` +
+        (v < 0.15 ? ` This practice scores close to the standard score for corn without records here. ${lowN}` : "");
     $("panel").innerHTML =
       `<p class="name">${c.name} County</p>` +
       `<p class="meta">2022 corn yield ${c.yield} bu/ac${c.yield_imputed ? " (estimated)" : ""} · ${N_LABEL[state.n]}</p>` +
       `<p class="takeaway">${takeaway}</p>` +
       `<p class="zc-h">Credit value to a plant (not a price offered to you)</p><div class="bars">${bars}</div>` +
       `<p class="zc-h">Ethanol plants within 50 miles</p>${near}${compete}` +
-      `<p class="note">For your own fields, use the <a href="https://ohiocornandwheat.org/about-us/corn-marketing-program/#45z-calculator" target="_blank" rel="noopener">OCW calculator<span class="sr-only"> (opens in a new tab)</span></a>.</p>` +
+      `<p class="note">For your own fields, use the <a href="https://ohiocornandwheat.org/about-us/corn-marketing-program/#45z-calculator" target="_blank" rel="noopener">Ohio Corn &amp; Wheat (OCW) 45Z calculator<span class="sr-only"> (opens in a new tab)</span></a>. It gives your field's carbon score as "Absolute CI" (CI is carbon intensity). You can enter that number in section 4.</p>` +
       `<button class="linkbtn" id="copylink" type="button">Copy link to this county</button> <span class="note" id="copied"></span>`;
     $("copylink").addEventListener("click", () => {
       const url = host.location.href;
       navigator.clipboard && navigator.clipboard.writeText(url).then(() => { $("copied").textContent = "Copied"; });
     });
-    if (announce) $("sr").textContent = `${c.name} County selected. ${nt ? `No-till ${fmt$(nt)} per bushel to a plant.` : "Little value at this nitrogen rate."}`;
-    writeUrl(); fitFrame();
+    if (announce) $("sr").textContent = `${c.name} County selected. ${pl}, ${v ? `${fmt$(v)} a bushel to a plant.` : "no extra 45Z credit at this nitrogen rate."}`;
+    writeUrl(); shareChoice(); fitFrame();
     if (announce) scrollToPanel();
   }
   function scrollToPanel() {   // the controls fill the panel's first screen; bring the county's figures into view
     const b = document.querySelector(".zc-body");
     b.scrollTop += $("panel").getBoundingClientRect().top - b.getBoundingClientRect().top - 6;
+  }
+
+  // Hand the reader's county, practice and N to 4a (breakeven_card.html) and 3a (plant_premium_map.html), which
+  // read this sessionStorage key (same-origin frames in one tab share it) and hear changes through the storage
+  // event. Schema: {fips, county, practice, n} with the data file's own names ("Records only", "180 lb/ac").
+  // Written whenever the county, practice or N changes; removed when the reader clears the county.
+  const SHARE_KEY = "45z-ohio-corn-2a";
+  let shareReady = false;
+  function shareChoice() {
+    if (!shareReady) return;
+    try {
+      if (state.sel) sessionStorage.setItem(SHARE_KEY, JSON.stringify({ fips: state.sel.fips, county: state.sel.name, practice: state.practice, n: state.n }));
+      else sessionStorage.removeItem(SHARE_KEY);
+    } catch (e) {}
   }
 
   function writeUrl() {
@@ -393,7 +422,7 @@
       p.setAttribute("aria-label", `${c.name} County, ${shortText(c)}`);
     });
     titles(); legend();
-    if (state.sel) select(state.sel, false); else { statewide(); writeUrl(); fitFrame(); }
+    if (state.sel) select(state.sel, false); else { statewide(); writeUrl(); shareChoice(); fitFrame(); }
   }
 
   // Shareable state: ?practice=No-till&n=180%20lb/ac&units=ac&county=39137
@@ -412,6 +441,7 @@
   window.addEventListener("resize", checkMore);
   $("zcmore").addEventListener("click", () => zcBody.scrollBy({ top: zcBody.clientHeight * 0.7, behavior: "smooth" }));
   new MutationObserver(() => requestAnimationFrame(checkMore)).observe($("panel"), { childList: true, subtree: true });
+  shareReady = true;   // the first draw writes the shared-link county, or clears an older pick 2a no longer shows
   render();
   requestAnimationFrame(checkMore);
   window.addEventListener("resize", fitFrame);

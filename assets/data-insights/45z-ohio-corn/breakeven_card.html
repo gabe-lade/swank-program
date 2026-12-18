@@ -18,7 +18,13 @@
      documented bushels, not only those delivered). Assumed cost scenarios, 2024$, built from
      USDA's final-rule estimates (supply_parameters.md §1A): Low $350 + 0.5¢, Middle $500 + 2¢,
      High $2,500 + 5¢ (first year, buying a nutrient plan).
-     Reads ?county= from the parent page (set by the county map) on load; writes nothing.
+     On load, starts from the reader's county map (2a) choices in sessionStorage "45z-ohio-corn-2a"
+     ({fips, county, practice, n}, written by county_values.html). 2a also writes ?county= (and ?practice=,
+     ?n= when not the default) to the parent URL on every pick, so a URL county that matches the stored
+     pick is the reader's own map choice; a URL county with no stored pick is a shared link and is used with
+     its practice and n. Later map changes (storage event) apply automatically until the reader edits county,
+     practice or N here; after that they only show a "Use my map choices" button. Clearing the map pick
+     resets an untouched card to Putnam, no-till, 180 lb. Writes nothing.
      Same-origin only: sizes its own iframe. -->
 
 <script src="data/45z_values_data.js"></script>
@@ -64,6 +70,12 @@
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .field select:disabled { color: #A8A59E; background: #F7F5F1; }
   .warn { color: #A3271A; }
+  .from2a { margin: 0 0 12px; }
+  .from2a[hidden], .linkbtn[hidden] { display: none; }
+  .linkbtn { border: 1px solid #D8D3CA; background: #fff; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12.5px; font-weight: 600; color: #56534D; cursor: pointer; }
+  .linkbtn:hover { background: #F4F1EB; }
+  .offer .linkbtn { margin-top: 6px; }
+  .kpi .s2 { display: block; font-size: 11.5px; color: #8A8880; margin-top: 2px; }
   .msg { font-size: 13px; color: #33302B; margin: 10px 0 0; background: #F7F4EE; border-radius: 8px; padding: 9px 12px; }
 
   @media (max-width: 700px) {
@@ -77,49 +89,50 @@
 </head>
 <body>
 <div id="wrap">
+  <div class="from2a" id="from2a" hidden><button type="button" class="linkbtn" id="use2a"></button></div>
   <div class="ctl">
     <div class="field"><label class="lbl" for="county">County</label><select id="county"></select><span class="hint" id="countyhint"></span></div>
-    <div class="field"><label class="lbl" for="practice">Practice you'd document</label><select id="practice"></select><span class="hint" id="practicehint">Practices you already use; the cost of switching isn't included.</span></div>
-    <div class="field"><label class="lbl" for="nscen">Nitrogen</label><select id="nscen"></select><span class="hint" id="nhint">Your own N use matters most.</span></div>
-    <div class="field"><label class="lbl" for="acres">Corn acres you'd document</label><input type="number" id="acres" min="0" max="20000" step="1" value="500" inputmode="numeric"><span class="hint" id="buhint"></span></div>
-    <div class="field"><label class="lbl" for="share">Share of that corn delivered to the plant: <span class="val" id="sharev"></span></label><input type="range" id="share" min="10" max="100" step="5" value="100"><span class="hint">You document every acre either way; only delivered bushels earn a premium.</span></div>
+    <div class="field"><label class="lbl" for="practice">Practice you'd document</label><select id="practice"></select><span class="hint" id="practicehint">Pick a practice you already use. The cost of switching isn't counted.</span></div>
+    <div class="field"><label class="lbl" for="nscen">Nitrogen rate to try</label><select id="nscen"></select><span class="hint" id="nhint">Your own N use matters most.</span></div>
+    <div class="field"><label class="lbl" for="acres">Corn acres you'll document</label><input type="number" id="acres" min="0" max="20000" step="1" value="500" inputmode="numeric"><span class="hint" id="buhint"></span></div>
+    <div class="field"><label class="lbl" for="share">What share of the corn you document will earn your buyer's premium? <span class="val" id="sharev"></span></label><input type="range" id="share" min="10" max="100" step="5" value="100"><span class="hint" id="sharehint"></span></div>
     <div class="field"><label class="lbl" for="cost">Paperwork cost (assumed)</label><select id="cost">
       <option value="low">Low</option>
       <option value="middle" selected>Middle</option>
-      <option value="high">High (first year)</option>
+      <option value="high">High (new nutrient plan, hired help)</option>
       <option value="custom" hidden>Your own numbers</option>
     </select><span class="hint" id="costhint"></span></div>
-    <div class="field"><label class="lbl" for="miles">Extra miles to haul (one way)</label><input type="number" id="miles" min="0" max="300" step="1" value="0" inputmode="numeric"><span class="hint" id="mileshint">Beyond where you sell now, to reach a plant or an elevator that ships to one.</span></div>
+    <div class="field"><label class="lbl" for="miles">Extra miles to haul (one way)</label><input type="number" id="miles" min="0" max="300" step="1" value="0" inputmode="numeric"><span class="hint" id="mileshint">Extra miles beyond where you deliver now, to reach a plant or an elevator that ships to one.</span></div>
   </div>
 
   <details id="more">
     <summary>Use your own numbers</summary>
     <div class="ctl">
-      <div class="field"><label class="lbl" for="ci">Your field's score from the OCW calculator (Absolute CI, g CO2e per bushel)</label><input type="number" id="ci" step="1" placeholder="e.g. 3300" inputmode="numeric"><span class="hint" id="cihint">Replaces the county figure. Leave blank to use the county.</span></div>
+      <div class="field"><label class="lbl" for="ci">Your field's "Absolute CI" from the Ohio Corn &amp; Wheat (OCW) calculator, in g CO2e per bushel</label><input type="number" id="ci" step="1" placeholder="e.g. 3300" inputmode="numeric"><span class="hint" id="cihint"></span></div>
       <div class="field"><label class="lbl" for="yield">Your yield (bu/ac)</label><input type="number" id="yield" min="1" max="400" step="1" inputmode="numeric"><span class="hint" id="yieldhint">Used for bushels only.</span></div>
-      <div class="field"><label class="lbl" for="fixed">Fixed cost ($ a year)</label><input type="number" id="fixed" min="0" max="50000" step="10" inputmode="numeric"><span class="hint">Records, a signed attestation, audit risk.</span></div>
-      <div class="field"><label class="lbl" for="var">Cost per documented bushel (&cent;)</label><input type="number" id="var" min="0" max="100" step="0.5" inputmode="decimal"><span class="hint">Extra soil tests, platform fees.</span></div>
+      <div class="field"><label class="lbl" for="fixed">Fixed cost ($ a year)</label><input type="number" id="fixed" min="0" max="50000" step="10" inputmode="numeric"><span class="hint">Time to keep records, sign a statement that they're accurate, and prepare for a possible audit.</span></div>
+      <div class="field"><label class="lbl" for="var">Cost per documented bushel (&cent;)</label><input type="number" id="var" min="0" max="100" step="0.5" inputmode="decimal"><span class="hint">Extra soil tests and any fee for a records program or platform.</span></div>
       <div class="field"><label class="lbl" for="haul">Hauling cost (&cent; per bushel per mile, one way)</label><input type="number" id="haul" min="0" max="5" step="0.05" value="0.75" inputmode="decimal"><span class="hint">0.75&cent; from OSU's 2024 Ohio custom rates ($0.17 a bushel for an average 22.7 miles). Hauling your own grain may cost less a mile.</span></div>
     </div>
   </details>
 
   <div class="kpis" aria-live="polite">
     <div class="kpi"><div class="k">Credit value to the plant</div><div class="v" id="kv"></div><div class="s" id="kvs"></div></div>
-    <div class="kpi"><div class="k">Your costs</div><div class="v" id="kc"></div><div class="s" id="kcs"></div></div>
+    <div class="kpi"><div class="k">Your costs per paid bushel</div><div class="v" id="kc"></div><div class="s" id="kcs"></div></div>
     <div class="kpi be"><div class="k">Break-even premium</div><div class="v" id="kb"></div><div class="s" id="kbs"></div></div>
   </div>
 
   <div class="offer">
     <div class="row">
-      <div class="field"><label class="lbl" for="offer">If a plant offers: <span class="val" id="offerv"></span></label><input type="range" id="offer" min="0" max="60" step="1" value="20"></div>
+      <div class="field"><label class="lbl" for="offer"><span id="offerlbl">Your buyer's offer</span> <span class="val" id="offerv"></span></label><input type="range" id="offer" min="0" max="60" step="1" value="0"><button type="button" class="linkbtn" id="example" hidden></button></div>
       <div class="net" id="net" aria-live="polite"></div>
     </div>
     <div class="bar" id="bar" aria-hidden="true"></div>
-    <div class="legend" id="legend"><span><i class="b-cost"></i>Costs the premium covers</span><span><i class="b-gap"></i>Costs it doesn't cover</span><span><i class="b-net"></i>Your net</span><span><i class="b-plant"></i>Rest of the plant's credit, before its own costs</span></div>
+    <div class="legend" id="legend"><span><i class="b-cost"></i>Costs the premium covers</span><span><i class="b-gap"></i>Costs it doesn't cover</span><span><i class="b-net"></i>Your net</span><span><i class="b-plant"></i>Credit left for the plant if it reaches the next step, before its costs</span></div>
     <p class="msg" id="msg"></p>
   </div>
 
-  <p class="note">The credit value is a benchmark: the plant's 45Z credit at the full 2026 rate if your bushel's whole carbon cut passed into its fuel score. It is not a price, and a plant earns it only if enough documented corn moves it across a step (section 5); the plant also pays its own verification costs out of it. The county figure uses USDA's calculator for your county's soil and climate region and its average yield, with no manure or inhibitor. The paperwork costs are our assumed scenarios in 2024 dollars, built from USDA's estimates in the final rule ($340&ndash;410 a farm a year for records and attestation, $540 if audited) plus soil tests and any platform fee. The high case is a first year in which you buy a nutrient plan (about $2,400 at Ohio NRCS's payment rate) and hire help; later years cost less. Farms already enrolled in H2Ohio have a nutrient plan. Extra hauling is optional and counts only on delivered bushels; the net leaves out basis differences and payment delays. Not tax or marketing advice.</p>
+  <p class="note">The credit value uses the full 2026 45Z rate and assumes your bushel's whole cut in carbon score counts toward the plant's fuel score. It is not a price. A plant earns it only if enough corn with records moves it past the next step (section 5), and the plant pays its own review costs out of it. Ask your buyer which fees you'll pay. The county figure uses USDA's calculator for your county's soil and climate region and its average yield, with no manure or inhibitor. We estimated the three paperwork cost levels in 2024 dollars. USDA's final rule puts records and the signed statement that they're accurate at $340&ndash;410 a farm a year, and $540 if audited. We added soil tests and any program fee. The high level is a first year in which you buy a nutrient plan (about $2,400 at Ohio NRCS's payment rate) and hire help. Later years cost less. If you have an H2Ohio nutrient plan, ask your buyer whether it accepts that plan and whether it was written in time. Extra hauling is optional and counts only on paid bushels. The net leaves out basis differences and payment delays. Not tax or marketing advice.</p>
 </div>
 <noscript><p style="padding:16px">The calculator needs JavaScript.</p></noscript>
 
@@ -131,41 +144,94 @@
   const DEFAULT_CI = 6040.6;                 // 45ZCF-GREET CornDefaultCI, g CO2e/bu
   const USD_PER_KG = 1.09 / 50 / 0.07633;     // $ per kg CO2e/bu cut, 2026 full rate (02_fdcic_port.R ceiling_per_bu)
   const COSTS = {                             // notes/supply_parameters.md §1A composite documentation cost (assumed, 2024$)
-    low:    { fixed: 350,  var: 0.5, hint: "$350 a year + 0.5¢ a bushel: you have a nutrient budget and the buyer handles verification" },
-    middle: { fixed: 500,  var: 2,   hint: "$500 a year + 2¢ a bushel: you already soil-test and keep N records" },
-    high:   { fixed: 2500, var: 5,   hint: "$2,500 + 5¢ a bushel: a first year buying a nutrient plan and hiring help" }
+    low:    { fixed: 350,  var: 0.5, hint: "$350 a year plus 0.5¢ for every bushel you document. For a farm that has a nutrient budget and a buyer that handles verification." },
+    middle: { fixed: 500,  var: 2,   hint: "$500 a year plus 2¢ for every bushel you document. For a farm that already soil-tests and keeps N records." },
+    high:   { fixed: 2500, var: 5,   hint: "First-year estimate for a new nutrient plan and hired help. $2,500 a farm plus 5¢ for every bushel you document." }
   };
   const EPS = 1e-9;
   const PRACTICES = D.practices;
-  const PRACTICE_HINT = $("practicehint").textContent, N_HINT = $("nhint").textContent;
+  const PRACTICE_HINT = $("practicehint").textContent, N_HINT = $("nhint").textContent, MILES_HINT = $("mileshint").textContent;
+  // "Records only" is the data's name; readers see the plain label (same label in 2a, county_values.html)
+  const plabel = (p) => p === "Records only" ? "Tilled corn with nitrogen records" : p;
+  const CI_HINT = "CI is carbon intensity, your field's carbon score. g CO2e is grams of carbon dioxide equivalent. Leave blank to use the county estimate.";
 
   function fitFrame() {
     try { if (window.frameElement) window.frameElement.style.height = (Math.ceil($("wrap").getBoundingClientRect().height) + 2) + "px"; } catch (e) {}
   }
   const money = (x) => { const r = Math.round(x); return (r < 0 ? "−$" : "$") + Math.abs(r).toLocaleString("en-US"); };
-  // Cents to 0.1 below 10¢, whole cents above; up = round up (for a stated minimum)
+  // Cents to 0.1 below 10¢ (no trailing ".0"), whole cents above; up = round up (for a stated minimum)
   const cents = (x, up) => {
     const c = x * 100, a = Math.abs(c), f = up ? Math.ceil : Math.round;
-    const t = a < 9.95 ? (f(a * 10 - 1e-6) / 10).toFixed(1) : String(f(a - 1e-6));
+    const t = a < 9.95 ? String(+(f(a * 10 - 1e-6) / 10).toFixed(1)) : String(f(a - 1e-6));
+    if (+t === 0 && a > 0) return (c < 0 ? "−" : "") + "<0.1¢";   // a tiny nonzero amount never shows as "0¢"
     return (c < 0 && +t > 0 ? "−" : "") + t + "¢";
   };
+  // A size in dollars, in cents under $1 so a small nonzero amount never shows as "$0"
+  const small$ = (x) => Math.abs(x) < 0.995 ? cents(Math.abs(x)) : money(Math.abs(x));
   const raw = (id) => $(id).value.trim();
   const num = (id) => { const v = parseFloat(raw(id)); return isFinite(v) ? v : null; };
 
   // Controls
   D.counties.slice().sort((a, b) => a.name.localeCompare(b.name))
     .forEach((c) => $("county").add(new Option(c.name + " County", c.fips)));
-  PRACTICES.forEach((p) => $("practice").add(new Option(p === "Records only" ? "Records only (usual practices)" : p, p)));   // same name as 2a and 3b
-  $("practice").value = "No-till";
+  PRACTICES.forEach((p) => $("practice").add(new Option(plabel(p), p)));
+  const DEF = { fips: "39137", practice: "No-till", n: "180 lb/ac" };   // Putnam, no-till, 180 lb N
+  $("practice").value = DEF.practice;
   const N_LABEL = { "0.8 lb/bu": "0.8 lb per bushel harvested", "0.95 lb/bu": "0.95 lb per bushel harvested",
                     "150 lb/ac": "150 lb an acre", "180 lb/ac": "180 lb an acre", "210 lb/ac": "210 lb an acre" };
   D.n_scenarios.forEach((n) => $("nscen").add(new Option(N_LABEL[n] || n, n)));
-  $("nscen").value = "180 lb/ac";
+  $("nscen").value = DEF.n;
+  $("county").value = DEF.fips;
 
-  // Start from the county chosen on the county map, if any (?county=FIPS on the parent page)
-  let start = "39137";                        // Putnam
-  try { const q = new URLSearchParams(window.parent.location.search).get("county"); if (D.counties.some((c) => c.fips === q)) start = q; } catch (e) {}
-  $("county").value = start;
+  // Hand-off from the county map (2a): it writes the reader's county, practice and N to sessionStorage,
+  // which same-origin frames in one tab share. Before the reader has touched anything here, those are the
+  // starting values; after that, a change on the map only offers a button, so hand edits are never overwritten.
+  const KEY_2A = "45z-ohio-corn-2a";
+  const N_SHORT = { "150 lb/ac": "150 lb N", "180 lb/ac": "180 lb N", "210 lb/ac": "210 lb N", "0.8 lb/bu": "0.8 lb N per bushel", "0.95 lb/bu": "0.95 lb N per bushel" };
+  function read2a() {
+    try {
+      const o = JSON.parse(sessionStorage.getItem(KEY_2A) || "null");
+      if (o && D.counties.some((c) => c.fips === o.fips) && PRACTICES.includes(o.practice) && D.n_scenarios.includes(o.n)) return o;
+    } catch (e) {}
+    return null;
+  }
+  function apply2a(o) { $("county").value = o.fips; $("practice").value = o.practice; $("nscen").value = o.n; }
+  const rawKey = () => { try { return sessionStorage.getItem(KEY_2A); } catch (e) { return null; } };
+  function check2a() {
+    const o = read2a(), k = rawKey(), changed = k !== seen2a;
+    seen2a = k;
+    if (!touched && changed) {
+      // A new map pick applies itself; a cleared pick puts the untouched card back to its defaults
+      if (o) apply2a(o); else if (k == null) apply2a(DEF);
+      setYield(); render();
+    }
+    let differs = !!o && (o.fips !== $("county").value || o.practice !== $("practice").value || o.n !== $("nscen").value);
+    if (raw("ci") !== "") differs = false;   // own score in use: practice and N aren't used
+    if (loadLinkWon && k === loadKey) differs = false;
+    $("from2a").hidden = !differs;
+    if (differs) $("use2a").textContent = `Use my map choices (${D.counties.find((c) => c.fips === o.fips).name} County, ${plabel(o.practice)}, ${N_SHORT[o.n] || o.n})`;
+    fitFrame();
+  }
+  // Starting point. 2a writes ?county= with every pick, so a URL county that matches the stored pick is the
+  // reader's own choice (use the stored practice and N too). A URL county with no stored pick is a shared link:
+  // use its county, practice and N. A stored pick for another county than the URL's is left over from earlier
+  // in the tab: the link wins until 2a writes a new pick. Until the reader edits county, practice or N here,
+  // later map picks apply automatically (check2a); after that they only offer the button.
+  let touched = false;
+  let seen2a = rawKey();                      // the stored pick last acted on; check2a applies only a new one
+  const loadKey = seen2a;                     // a leftover pick the link overrode at load gets no button until 2a writes a new one
+  let loadLinkWon = false;
+  {
+    let q = null; try { q = new URLSearchParams(window.parent.location.search); } catch (e) {}
+    const uc = q && q.get("county"), urlCounty = D.counties.some((c) => c.fips === uc) ? uc : null;
+    const first2a = read2a();
+    if (first2a && (!urlCounty || first2a.fips === urlCounty)) apply2a(first2a);
+    else if (urlCounty) { loadLinkWon = !!first2a; apply2a({ fips: urlCounty,
+      practice: PRACTICES.includes(q.get("practice")) ? q.get("practice") : DEF.practice,
+      n: D.n_scenarios.includes(q.get("n")) ? q.get("n") : DEF.n }); }
+  }
+  let offerSet = false;                       // no assumed offer: the net shows once the reader picks one
+  let exampleOn = false;                      // the offer came from the example button, not the reader
 
   let customYield = false;
   const county = () => D.counties.find((x) => x.fips === $("county").value);
@@ -194,7 +260,7 @@
         $("cihint").innerHTML = `<span class="warn">Enter the score in grams of CO2e per bushel (usually 1,000&ndash;7,000). Scores in g per MJ (about 7&ndash;30) or kg per bushel won't work. Using the county figure for now.</span>`;
         warn.push("own score not used");
       } else { ownCI = true; $("cihint").textContent = "Using your score in place of the county figure."; }
-    } else $("cihint").textContent = "Replaces the county figure. Leave blank to use the county.";
+    } else $("cihint").textContent = CI_HINT;
     $("practice").disabled = ownCI; $("nscen").disabled = ownCI;
     $("practicehint").textContent = ownCI ? "Not used: your own score already reflects your practices." : PRACTICE_HINT;
     $("nhint").textContent = ownCI ? "Not used: your own score already reflects your N." : N_HINT;
@@ -204,7 +270,7 @@
     const acres = Math.max(0, num("acres") || 0);
     let yld = num("yield");
     if (yld == null || yld <= 0) { yld = c.yield; $("yieldhint").textContent = `Using the county's ${c.yield} bu/ac.`; }
-    else $("yieldhint").textContent = customYield ? "Your yield, used for bushels only." : "County average; type your own. Used for bushels only.";
+    else $("yieldhint").textContent = (customYield ? "Your yield." : "County average. Type your own.") + " This changes bushels and costs, not your score. To change your score, enter Absolute CI above.";
     const share = +$("share").value / 100;
     const docBu = acres * yld, bu = docBu * share;
     const fixed = Math.max(0, num("fixed") ?? 0), vr = Math.max(0, num("var") ?? 0) / 100;
@@ -220,26 +286,48 @@
     const net = offer * bu - totalCost;
 
     $("sharev").textContent = Math.round(share * 100) + "%";
-    $("buhint").textContent = bu > 0 ? `About ${Math.round(bu).toLocaleString("en-US")} bushels to the plant` : "Enter your acres";
-    $("offerv").textContent = cents(offer) + " a bushel";
+    const fmtBu = (x) => Math.round(x).toLocaleString("en-US");
+    $("buhint").textContent = docBu > 0 ? `Only the corn you'll document, not beans or the whole farm. About ${fmtBu(docBu)} bushels.` : "Only the corn you'll document, not beans or the whole farm.";
+    $("sharehint").textContent = docBu > 0 ? `At ${Math.round(share * 100)}%, that's ${fmtBu(bu)} of ${fmtBu(docBu)} bushels. You pay for records on all of them.` : "You pay for records on all the corn you document.";
+    // Before an offer is set the slider sits at 0, which is not an offer; an example stays labelled as one
+    $("offerlbl").textContent = offerSet && exampleOn ? "Example offer:" : "Your buyer's offer";
+    $("offerv").textContent = !offerSet ? "No offer yet" : cents(offer) + " a bushel";
 
-    $("kv").textContent = cents(value) + " /bu";
-    $("kvs").textContent = (ownCI ? "Your score" : `${practice}, ${N_LABEL[n]}`) + (bu > 0 ? `; ${money(value * bu)} a year on your bushels at the full rate` : "");
-    $("kc").textContent = isFinite(costBu) ? cents(costBu) + " /bu" : "–";
-    $("kcs").textContent = bu > 0 ? `${money(totalCost)} a year: paperwork ${money(fixed)} fixed + ${cents(vr)} on each of ${Math.round(docBu).toLocaleString("en-US")} documented bushels` +
-      (haulCost > 0 ? `, plus ${money(haulCost)} hauling (${cents(miles * haulRate)} a delivered bushel)` : "") : "";
-    $("mileshint").textContent = miles > 0 ? `About ${cents(miles * haulRate)} a bushel at ${+(haulRate * 100).toFixed(2)}¢ a mile (change the rate under Use your own numbers).` : "Beyond where you sell now, to reach a plant or an elevator that ships to one.";
-    $("kb").textContent = isFinite(costBu) ? cents(costBu, true) + " /bu" : "–";
-    $("kbs").textContent = !isFinite(costBu) ? "" : value <= 0 ? "There is no credit value to share" :
-      costBu > value + EPS ? "More than the bushel's credit value" : `Rounded up; ${Math.round(costBu / value * 100)}% of the bushel's credit value`;
+    $("kv").textContent = cents(value) + "/bu";
+    $("kvs").textContent = (ownCI ? "Your score" : `${plabel(practice)}, ${N_LABEL[n]}`) + (bu > 0 ? `. ${money(value * bu)} a year on your paid bushels at the full rate.` : "");
+    $("kc").textContent = isFinite(costBu) ? cents(costBu) + "/bu" : "–";
+    $("kcs").textContent = bu > 0 ? `${money(totalCost)} a year. That's ${money(fixed)} a year plus ${cents(vr)} on each of ${fmtBu(docBu)} documented bushels` +
+      (haulCost > 0 ? `, plus ${money(haulCost)} hauling (${cents(miles * haulRate)} a paid bushel).` : ".") : "";
+    $("mileshint").textContent = miles > 0 ? `About ${cents(miles * haulRate)} a bushel at ${+(haulRate * 100).toFixed(2)}¢ a mile. Change the rate under Use your own numbers.` : MILES_HINT;
+    $("kb").textContent = isFinite(costBu) ? cents(costBu, true) + "/bu" : "–";
+    $("kbs").innerHTML = !isFinite(costBu) ? "" : value <= 0 ? "There is no credit value to share." :
+      `You need at least ${cents(costBu, true)} per paid bushel to cover your costs (rounded up).` +
+      (costBu > value + EPS ? `<span class="s2">That's more than the bushel's credit value.</span>` : `<span class="s2">That's ${Math.round(costBu / value * 100)}% of the bushel's credit value.</span>`);
 
+    // No assumed offer: until the reader moves the slider (or tries the example), show a prompt, not a net
+    // example: a quarter of the credit value (the low end of published programs for no-till, section 4b), but at
+    // least 3¢, the lowest band any of them pays, and never more than the credit value; whole cents
+    const ex = Math.max(1, Math.min(Math.round(value * 100), Math.max(3, Math.round(value * 100 / 4))));
+    $("example").hidden = offerSet || Math.round(value * 100) < 1 || bu <= 0;
+    $("example").textContent = `Try an example offer (${ex}¢ a bushel)`;
+    $("example").dataset.c = ex;
+    const above = value > 0 && offer > value + EPS;
     const sign = value <= 0 ? "muted" : Math.round(net) < 0 ? "neg" : "pos";   // no credit: an offer has nothing behind it, so the net is not shown as good news
-    $("net").innerHTML = bu > 0 ? `Your net after ${haulCost > 0 ? "costs" : "paperwork"}: <b class="${sign}">${money(net)}</b> a year${value <= 0 && offer > 0 ? " <span style=\"color:#6C6A64\">(only if a plant pays with no credit behind it)</span>" : ""}` +
-      (acres > 0 ? ` <span style="color:#6C6A64">(${money(net / acres)} an acre documented)</span>` : "") : "";
+    const perAcre = acres > 0 ? ` <span style="color:#6C6A64">(${small$(net / acres)} per documented acre)</span>` : "";
+    const costWord = haulCost > 0 ? "paperwork and hauling" : "paperwork";
+    const you = exampleOn ? "With this example offer, you" : "You";
+    $("net").innerHTML = bu <= 0 ? "" :
+      !offerSet ? `<span class="muted">Move the slider to your buyer's offer${value > 0 ? ", or try an example" : ""}.</span>` :
+      (above ? `<span class="warn">This offer is more than the bushel's ${cents(value)} credit value to a plant. Ask what it's based on.</span><br>` : "") +
+      (Math.abs(net) < 0.5 ? `${you}'d about break even after ${costWord}.` :
+        net < 0 ? `${you}'d lose <b class="${sign}">${money(-net)}</b> a year after ${costWord}${perAcre}.` :
+        `${you}'d keep <b class="${sign}">${money(net)}</b> a year after ${costWord}${perAcre}.`) +
+      (value <= 0 && offer > 0 ? ` <span style="color:#6C6A64">(only if a plant pays with no credit behind it)</span>` : "");
 
-    // Bar: costs (covered and uncovered), your net, and the rest of the credit, on one scale
-    $("bar").style.display = $("legend").style.display = bu > 0 ? "" : "none";
-    if (bu > 0) {
+    // Bar: costs (covered and uncovered), your net, and the rest of the credit, on one scale. Hidden until
+    // there is an offer: a slider resting at 0 is not an offer, so it can't leave costs "uncovered".
+    $("bar").style.display = $("legend").style.display = bu > 0 && offerSet ? "" : "none";
+    if (bu > 0 && offerSet) {
       const big = Math.max(value, offer, 0.01);
       const costShown = Math.min(costBu, big * 1.5);   // a very large cost is drawn capped
       const scale = Math.max(big, costShown);
@@ -253,13 +341,14 @@
 
     let m;
     if (bu <= 0) m = "Enter the corn acres you'd document.";
-    else if (value <= 0) m = ownCI ? "Your score is at or above the default a plant uses for corn without records, so documenting it gives a plant no credit to share." + (offer > 0 ? ` Any premium here would have to come from something other than 45Z.` : "") :
-      "At this nitrogen rate the county's corn scores at or above the default a plant uses for corn without records, so there's no credit to share. Try a lower N rate or your own score." + (offer > 0 ? ` Any premium here would have to come from something other than 45Z.` : "");
+    else if (value <= 0) m = ownCI ? "Your score is at or above the standard score a plant uses for corn without records, so documenting it gives a plant no credit to share." + (offer > 0 ? ` Any premium here would have to come from something other than 45Z.` : "") :
+      "At this nitrogen rate the county's corn scores at or above the standard score a plant uses for corn without records, so there's no credit to share. Try a lower N rate or your own score." + (offer > 0 ? ` Any premium here would have to come from something other than 45Z.` : "");
     else if (costBu > value + EPS) m = `Your ${haulCost > 0 ? "paperwork and hauling cost" : "paperwork costs"} more per bushel than the bushel's credit value to a plant. A plant short of its next step might pay more for a few bushels, but don't count on it. More bushels, lower costs, ${haulCost > 0 ? "a closer buyer, " : ""}or a practice that cuts more carbon would change the math.`;
-    else if (Math.abs(net) < 0.5) m = `At ${cents(offer)} the premium just covers your ${haulCost > 0 ? "costs" : "paperwork"}.`;
-    else if (net < 0) m = `At ${cents(offer)} you'd lose ${money(-net)} a year. You'd need at least ${cents(costBu, true)} a bushel to cover the ${haulCost > 0 ? "paperwork and hauling" : "paperwork"}.`;
-    else if (offer > value + EPS) m = `You'd keep ${money(net)}, but that offer is more than the bushel's credit value to a plant. A plant might pay it for a few bushels that finish a step, or from other value; ask what it's based on.`;
-    else m = `At ${cents(offer)} you'd keep ${money(net)} after ${haulCost > 0 ? "paperwork and hauling" : "paperwork"}, and up to ${cents(value - offer)} a bushel of the credit stays with the plant, before its own verification costs and only if it crosses a step. Compare the published programs in the table below.`;
+    else if (!offerSet) m = `An offer of at least ${cents(costBu, true)} a paid bushel covers your ${costWord}. The bushel's credit value to a plant is ${cents(value)}. Compare the published programs in the table below.`;
+    else if (Math.abs(net) < 0.5) m = `At ${cents(offer)}${exampleOn ? " (an example)" : ""} the premium just covers your ${costWord}.`;
+    else if (net < 0) m = `You'd need at least ${cents(costBu, true)} a paid bushel to cover your ${costWord}.`;
+    else if (offer > value + EPS) m = `A plant might pay that much for a few bushels that get it past a step, or because of value outside 45Z.`;
+    else m = `At ${cents(offer)} the plant could keep up to ${cents(value - offer)} a bushel of the credit, if it gets past the next step and before its own review costs. Compare the published programs in the table below.`;
     if (warn.length && bu > 0) m = `<span class="warn">Your own score isn't being used (check its units).</span> ` + m;
     $("msg").innerHTML = m;
     fitFrame();
@@ -267,9 +356,15 @@
 
   setCostPreset(); setYield();
   $("cost").addEventListener("change", () => { setCostPreset(); render(); });
-  $("county").addEventListener("change", () => { setYield(); render(); });
+  $("county").addEventListener("change", () => { touched = true; setYield(); render(); check2a(); });
+  ["practice", "nscen"].forEach((id) => $(id).addEventListener("input", () => { touched = true; check2a(); }));
+  $("ci").addEventListener("input", () => check2a());   // an own score hides the map button; clearing it can bring it back
+  $("use2a").addEventListener("click", () => { const o = read2a(); if (o) { apply2a(o); setYield(); render(); } check2a(); });
+  window.addEventListener("storage", (e) => { if (e.key === KEY_2A || e.key === null) check2a(); });
+  $("offer").addEventListener("input", () => { offerSet = true; exampleOn = false; render(); });
+  $("example").addEventListener("click", () => { $("offer").value = $("example").dataset.c; offerSet = true; exampleOn = true; render(); $("offer").focus(); });
   $("yield").addEventListener("input", () => { customYield = raw("yield") !== ""; if (!customYield) setYield(); });
-  ["practice", "nscen", "share", "offer"].forEach((id) => $(id).addEventListener("input", render));
+  ["practice", "nscen", "share"].forEach((id) => $(id).addEventListener("input", render));
   ["acres", "ci", "yield", "fixed", "var", "miles", "haul"].forEach((id) => $(id).addEventListener("input", render));
   // Editing the cost numbers by hand switches the menu to "Your own numbers", so picking a preset again restores it
   ["fixed", "var"].forEach((id) => $(id).addEventListener("input", () => { $("cost").value = "custom"; $("costhint").textContent = "Your own numbers (under Use your own numbers)"; }));
@@ -280,6 +375,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFrame);
   if (window.ResizeObserver) new ResizeObserver(fitFrame).observe($("wrap"));
   render();
+  check2a();
 })();
 </script>
 </body>

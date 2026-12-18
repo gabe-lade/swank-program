@@ -98,19 +98,19 @@
 </head>
 <body>
 <div id="wrap">
-  <div class="legend" aria-hidden="true"><span><i></i>Our judgment of the likely range, from indirect public evidence</span><span><i class="open"></i>Faded end: the plant may be further along than the bar shows</span></div>
+  <div class="legend" aria-hidden="true"><span><i></i>Our estimate of where the plant stands, from public reports. Not a bid.</span><span><i class="open"></i>Faded end: the plant might already earn more</span></div>
   <div class="bandlab" aria-hidden="true"><div></div><div class="ticks" id="bandticks"></div></div>
-  <p class="bandlab-m" aria-hidden="true">Fuel carbon score, left to right: no credit (above 47.5) · earning 1 step · 2 steps · 3 steps · 4 steps</p>
+  <p class="bandlab-m" aria-hidden="true">Fuel carbon score falls from left to right. No credit above 47.5, then 1 step · 2 steps · 3 steps · 4 steps</p>
   <div class="rows" id="ladder"></div>
   <div class="axis" aria-hidden="true"><div></div><div class="ticks" id="ciaxis"></div></div>
-  <p class="takeaway" id="postake"><b>What this shows.</b> Most plants shown are probably already earning some credit or are close to it; for Coshocton there is no public evidence, and Leipsic may not be earning yet. Each bar is a range of judgment, not a measured score. How close each is to its next step is not public. That is the question for your grain desk.</p>
-  <p class="note">Bars show our judgment of the range of steps that indirect public evidence suggests (none of it is a 45Z score); a faded end means the plant may be further along than the bar shows. No plant publishes its score, and the two owners that report (The Andersons, Valero) report fleet averages. Tap, hover or tab to a bar for the evidence.</p>
+  <p class="takeaway" id="postake"><b>What this shows.</b> Most plants shown probably already earn some credit or are close to it. Leipsic may not earn any yet. We found no public evidence for Coshocton. Each bar is our estimate, not a measured score. Plants don't publish how close they are to their next step, so ask the grain desk whether it is buying corn with records and what it pays.</p>
+  <p class="note">None of this evidence is a 45Z score, and no plant publishes its score. The two owners that report, The Andersons and Valero, give the average across their plants. Tap or point to a bar, or tab to it, for the evidence.</p>
   <details id="evd"><summary>Show the evidence by plant</summary>
     <div class="tablewrap"><table id="evtable" class="cards">
       <thead><tr><th>Plant</th><th class="n">Capacity (million gal/yr, EIA)</th><th>Likely 2026 position, confidence</th><th>CO2 capture or storage</th><th class="ev">What the evidence is</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <p class="note" id="evnote">Capacity is nameplate capacity from <a href="https://www.eia.gov/petroleum/ethanolcapacity/" target="_blank" rel="noopener">EIA's annual plant list</a> (as of January 1, 2025), the only plant-level figure EIA publishes; the corn a plant uses is that capacity at 2.9 gallons per bushel. The evidence comes from owners' earnings reports, California fuel-pathway filings, EPA emissions reports and EPA efficient-producer letters. None is a 45Z score; they show how plants compare with each other. For the POET plants, a model-based conversion of their California scores would put them near the 47.5 line; only the comparison with the owners that report suggests a step or more, which is why their confidence is low. Filing details, fleet arithmetic and sources: notes/plant_ci_evidence.md in the project repository.</p>
+    <p class="note" id="evnote">Capacity is the plant's rated yearly output (nameplate capacity) from <a href="https://www.eia.gov/petroleum/ethanolcapacity/" target="_blank" rel="noopener">EIA's annual plant list</a> (as of January 1, 2025), the only plant-level figure EIA publishes. We estimate the corn a plant uses as that capacity at 2.9 gallons per bushel. The evidence comes from owners' earnings reports, California fuel-pathway filings, EPA emissions reports and EPA efficient-producer letters. None is a 45Z score. They show how plants compare with each other. For the POET plants, converting their California scores with a model puts them near the 47.5 cutoff. Only the comparison with the owners that report suggests a step or more, which is why their confidence is low. The filings behind each plant are listed in Sources &amp; notes at the end of this page.</p>
   </details>
 </div>
 <div class="tooltip" id="tip" aria-hidden="true"></div>
@@ -152,7 +152,7 @@
   const bands = [[55, 47.5, "No credit", "b0"], [47.5, 42.5, "Earning 1 step", "b1"], [42.5, 37.5, "2 steps", "b2"], [37.5, 32.5, "3 steps", "b3"], [32.5, 30, "4 steps", "b3"]];
   $("bandticks").innerHTML = bands.filter(b => b[2]).map(b => `<span style="${b[1] <= CI_R ? "right:0;transform:none" : "left:" + (xci(b[0]) + xci(b[1])) / 2 + "%"}">${b[2]}</span>`).join("");   // the last band is only 2.5 points wide, so its label hugs the right edge
   $("ciaxis").innerHTML = [55, 50, 47.5, 42.5, 37.5, 32.5].map(t => `<span style="left:${xci(t)}%">${t}</span>`).join("") +
-    `<span class="ax-title" style="left:50%;top:16px;color:#6C6A64">Fuel carbon score. Lower is better and is to the right; the credit starts below 47.5.</span>`;
+    `<span class="ax-title" style="left:50%;top:16px;color:#6C6A64">Fuel carbon score (CI). Lower is better and is to the right. The credit starts below 47.5.</span>`;
   $("ladder").innerHTML = plants.map((p, i) => {
     const c = p.ci;
     const bandsHtml = bands.map(b => `<div class="band ${b[3]}" style="left:${xci(b[0])}%;width:${xci(b[1]) - xci(b[0])}%"></div>`).join("") +
