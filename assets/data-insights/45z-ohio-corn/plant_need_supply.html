@@ -105,9 +105,14 @@
 
   @media (max-width: 700px) {
     #wrap { padding: 16px 14px 14px; }
-    .row, .axis { grid-template-columns: 1fr 104px; gap: 4px 10px; }
-    .row .lab { grid-column: 1 / -1; }
-    .axis > div:first-child { display: none; }
+    /* phones: bars take the full row width, the value sits on one line under the bar, and the axis keeps
+       only whole-step ticks; the two reference lines are named in the legend above */
+    .row, .axis { grid-template-columns: 1fr; gap: 4px; }
+    .axis > div:first-child, .axis > div:last-child { display: none; }
+    .vcol .half-l { display: inline; }
+    .vcol .half-l::before { content: " \00b7  "; }
+    .axis .ticks .minor, .axis .ticks .reflab { display: none; }
+    .axis .ticks .ax-title { padding-top: 20px; }
     .val .half-l { display: none; }
   }
 </style>
@@ -115,13 +120,13 @@
 <body>
 <div id="wrap">
   <div class="ctl" style="margin-top:0">
-    <div class="field"><span class="lbl" id="lr">How often is corn no-tilled, year after year? (applies to every county)</span>
+    <div class="field"><span class="lbl" id="lr">How often is corn no-tilled, year after year? (every county; also sets the 3a map)</span>
       <div class="switch" role="group" aria-labelledby="lr" id="rsw"><button data-r="r0.1" aria-pressed="false">1 in 20 corn acres (5%)</button><button data-r="r0.25" aria-pressed="false">1 in 8 (12%)</button><button data-r="r0.5" aria-pressed="true">1 in 4 (24%), our starting guess</button><button data-r="r0.75" aria-pressed="false">1 in 3 (35%)</button></div></div>
   </div>
   <p class="sub" style="margin-top:0">USDA's Census counts no-till on all cropland, not by crop; across Ohio's corn counties it is about 47%. Corn is no-tilled far less often than soybeans, and 45Z counts only corn no-tilled at least 4 years in 5, so we start from half each county's all-cropland rate, about 1 in 4 corn acres: an assumption, not a measurement. Growers tell us it is lower in parts of Ohio; if your area no-tills beans but tills corn, pick a lower setting. Less no-till corn means plants run shorter of qualifying corn. This doesn't change what your own bushel is worth.</p>
   <div class="legend" aria-hidden="true">
     <span><i class="half"></i>Qualifying corn nearby, this plant's share, as a share of what a full step takes (darker: if half of it is documented; whole bar: if all of it is)</span>
-    <span><i class="ref-h"></i>Enough if the plant is halfway to its next line</span>
+    <span><i class="ref-h"></i>Enough if the plant is halfway to its next step</span>
     <span><i class="ref-f"></i>Enough for a full 5-point step</span>
   </div>
   <div class="rows" id="bars"></div>
@@ -221,14 +226,14 @@
         `<div class="track" tabindex="0" role="img" data-k="s-${esc(p.name)}" aria-label="${esc(p.name)}: the qualifying corn within 50 miles that falls to this plant would cover ${pctS(k.S_all)} of a full step if all of it were documented and ${pctS(k.S_half)} if half were. A full step takes ${fmtM(n.bu_nt)} bushels of documented no-till corn, ${n.pct_intake_nt}% of what the plant uses.">${gl}${refs}<div class="fill sup" style="width:${x(k.S_all)}%"></div><div class="fill sup2" style="width:${x(k.S_half)}%"></div></div>` +
         `<div class="vcol" aria-hidden="true"><b>${pctS(k.S_all)}</b> of a step<span class="half-l">${pctS(k.S_half)} if half is documented</span></div></div>`;
     }).join("");
-    $("buaxis").innerHTML = [0, ...grid].map(g => `<span style="left:${x(g)}%">${pctS(g)}</span>`).join("") +
-      `<span class="reflab" style="left:${x(0.5)}%">halfway to<br>the next line</span><span class="reflab" style="left:${x(1)}%">a full<br>step</span>` +
+    $("buaxis").innerHTML = [0, ...grid].map(g => `<span${g % 1 ? ' class="minor"' : ""} style="left:${x(g)}%">${pctS(g)}</span>`).join("") +
+      `<span class="reflab" style="left:${x(0.5)}%">halfway to<br>the next step</span><span class="reflab" style="left:${x(1)}%">a full<br>step</span>` +
       `<span class="ax-title" style="color:#6C6A64">Nearby qualifying corn, as a share of the carbon cut one full 5-point step takes</span>`;
     plants.forEach(p => {
       const s = p.supply[r], n = p.need, k = supOf(p, r, c);
       const ohio = p.state !== "OH" && p.ohio_share != null ? ` About ${pct(p.ohio_share)} of the corn within 50 miles of this plant is in Ohio.` : "";
       tipOn(document.querySelector(`.track[data-k="${CSS.escape("s-" + p.name)}"]`),
-        `<strong>${esc(p.name)}</strong><b>What a full step takes:</b> about ${fmtM(n.bu_nt)} bu of documented no-till corn a year, ${n.pct_intake_nt}% of the ${fmtM(p.intake_bu)} bu it uses at capacity (each such bushel cuts about ${(n.g_nt / 1000).toFixed(1)} kg CO2e in this area); ${fmtM(n.bu_ntcc)} bu if the corn also had a cover crop. Halfway to its next line, half as much. The step is worth ${fmtUSD(p.step_value_usd)} a year to the plant.<br><b>Nearby:</b> about ${fmtM(s.gross_qual_bu)} bu of the ${fmtM(s.gross_corn_bu)} bu grown within 50 miles is no-till or cover-crop corn (2022 Census, corn no-tilled at ${RLAB[r]} the all-crop rate: about ${Math.round(s.nt_pct_corn)}% of the corn within 50 miles). After sharing with overlapping plants, this plant's share is ${fmtM(s.nt_bu + s.cc_only_bu)} bu: ${fmtM(s.nt_bu)} bu no-till (${fmtM(k.both_bu)} bu of it also with a cover crop) and ${fmtM(s.cc_only_bu)} bu with a cover crop only. It would cover <b>${pctS(k.S_all)} of a full step</b> if all of it were documented, ${pctS(k.S_half)} if half were.${k.capped ? ` That is more documented corn than the plant buys in a year, so only its intake counts, the bushels with the largest cut first.` : ""}${ohio}`);
+        `<strong>${esc(p.name)}</strong><b>What a full step takes:</b> about ${fmtM(n.bu_nt)} bu of documented no-till corn a year, ${n.pct_intake_nt}% of the ${fmtM(p.intake_bu)} bu it uses at capacity (each such bushel cuts about ${(n.g_nt / 1000).toFixed(1)} kg CO2e in this area); ${fmtM(n.bu_ntcc)} bu if the corn also had a cover crop. Halfway to its next step, half as much. The step is worth ${fmtUSD(p.step_value_usd)} a year to the plant.<br><b>Nearby:</b> about ${fmtM(s.gross_qual_bu)} bu of the ${fmtM(s.gross_corn_bu)} bu grown within 50 miles is no-till or cover-crop corn (2022 Census, corn no-tilled at ${RLAB[r]} the all-crop rate: about ${Math.round(s.nt_pct_corn)}% of the corn within 50 miles). After sharing with overlapping plants, this plant's share is ${fmtM(s.nt_bu + s.cc_only_bu)} bu: ${fmtM(s.nt_bu)} bu no-till (${fmtM(k.both_bu)} bu of it also with a cover crop) and ${fmtM(s.cc_only_bu)} bu with a cover crop only. It would cover <b>${pctS(k.S_all)} of a full step</b> if all of it were documented, ${pctS(k.S_half)} if half were.${k.capped ? ` That is more documented corn than the plant buys in a year, so only its intake counts, the bushels with the largest cut first.` : ""}${ohio}`);
     });
     const S = (p) => supOf(p, r, c);
     const nP = plants.length;
@@ -236,7 +241,7 @@
     const not = (a, f) => (a.length < nP && a.length >= nP - 4) ? ` (not ${list(plants.filter(f).map(p => p.name))})` : "";
     const fullAll = plants.filter(p => S(p).S_all >= 1), fullHalf = plants.filter(p => S(p).S_half >= 1), halfHalf = plants.filter(p => S(p).S_half >= 0.5);
     const lift = plants.reduce((a, p) => a + S(p).nteq_bu / supOf(p, r, "census").nteq_bu, 0) / nP - 1;
-    $("bartake").innerHTML = `<b>What this shows.</b> With corn no-tilled on ${RACRES[r]} acres, if all the qualifying corn near them were documented, it would cover a full step at ${cnt(fullAll)}${not(fullAll, p => S(p).S_all < 1)}. If half of it were, it would cover a full step at ${cnt(fullHalf)}${not(fullHalf, p => S(p).S_half < 1)}, and a plant halfway to its next line at ${cnt(halfHalf)}${not(halfHalf, p => S(p).S_half < 0.5)}. ${c !== "census" ? `Adding a cover crop to ${CLAB[c]} of the no-till corn would add about ${Math.round(lift * 100)}% to supply, because those bushels cut about two-thirds more carbon. ` : ""}No plant's real distance to its next line is public, so read the two lines as cases, not a forecast. Feed and export buyers, which take much of Ohio's corn, aren't counted.`;
+    $("bartake").innerHTML = `<b>What this shows.</b> With corn no-tilled on ${RACRES[r]} acres, if all the qualifying corn near them were documented, it would cover a full step at ${cnt(fullAll)}${not(fullAll, p => S(p).S_all < 1)}. If half of it were, it would cover a full step at ${cnt(fullHalf)}${not(fullHalf, p => S(p).S_half < 1)}, and half a step at ${cnt(halfHalf)}${not(halfHalf, p => S(p).S_half < 0.5)}. ${c !== "census" ? `Adding a cover crop to ${CLAB[c]} of the no-till corn would add about ${Math.round(lift * 100)}% to supply, because those bushels cut about two-thirds more carbon. ` : ""}No plant's real distance to its next step is public, so read the two lines as cases, not a forecast. Feed and export buyers, which take much of Ohio's corn, aren't counted.`;
     $("bartable").querySelector("tbody").innerHTML = plants.map(p => { const n = p.need, k = supOf(p, r, c);
       const oth = p.competitors.filter(o => !o.same_company);
       const others = oth.length ? `${p.n_other_companies} ${p.n_other_companies === 1 ? "company" : "companies"}; nearest ${oth.slice(0, 2).map(o => `${o.name} (${o.company}, ${o.miles} mi)`).join(", ")}` : "none";
@@ -261,14 +266,27 @@
       v.classList.add("in");
     });
   }
-  $("rsw").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.r = b.dataset.r;
-    [...$("rsw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderBars(); $("sr").textContent = "Supply bars updated: corn no-tilled on " + RACRES[state.r] + " acres"; });
+  // This switch and its twin in the other section (3a map / 3b chart, separate frames on the page) stay in
+  // step through sessionStorage, which same-origin frames in one tab share: the frame that loads later reads
+  // the choice, and a frame already open hears the change through the storage event. Scoped to this tab.
+  const R_KEY = "45z-ohio-corn-rcorn";
+  function setR(r, tell) {
+    const b = [...$("rsw").children].find(x => x.dataset.r === r); if (!b) return;
+    state.r = r; [...$("rsw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderBars(); $("sr").textContent = "Supply bars updated: corn no-tilled on " + RACRES[state.r] + " acres";
+    if (tell) try { sessionStorage.setItem(R_KEY, r); } catch (e) {}
+  }
+  $("rsw").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setR(b.dataset.r, true); });
+  window.addEventListener("storage", e => { if (e.key === R_KEY && e.newValue && e.newValue !== state.r) setR(e.newValue, false); });
+  try {   // before the first draw below: only set the state and the buttons
+    const r0 = sessionStorage.getItem(R_KEY), b0 = r0 && [...$("rsw").children].find(x => x.dataset.r === r0);
+    if (b0) { state.r = r0; [...$("rsw").children].forEach(x => x.setAttribute("aria-pressed", x === b0)); }
+  } catch (e) {}
   $("csw").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.c = b.dataset.c;
     [...$("csw").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderBars(); $("sr").textContent = "Supply bars updated: cover crops on " + CLAB[state.c] + " of the no-till corn"; });
 
   function renderVals() {
     const unit = state.u, n = "0.95 lb/bu";
-    $("valtable").querySelector("thead").innerHTML = `<tr><th>Plant area</th>${P.practices.map(pr => `<th class="n">${esc(pr === "Records only" ? "Conventional, documented" : pr)}</th>`).join("")}</tr>`;
+    $("valtable").querySelector("thead").innerHTML = `<tr><th>Plant area</th>${P.practices.map(pr => `<th class="n">${esc(pr === "Records only" ? "Records only (usual practices)" : pr)}</th>`).join("")}</tr>`;
     $("valtable").querySelector("tbody").innerHTML = plants.map(p => `<tr><td><b>${esc(p.name)}</b>${p.share_unscored >= 0.1 ? `<br><span class="muted">Scored part of the circle (${pct(1 - p.share_unscored)} of its corn)</span>` : ""}</td>` +
       P.practices.map(pr => { const v = p.values[n][pr]; return `<td class="n">${v && v.bu != null ? (unit === "bu" ? "$" + v.bu.toFixed(2) : "$" + v.ac) : "—"}</td>`; }).join("") + `</tr>`).join("");
     labelCells($("valtable")); fitFrame();

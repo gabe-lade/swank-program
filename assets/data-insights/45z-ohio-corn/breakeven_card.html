@@ -52,7 +52,9 @@
   .offer .row { display: grid; grid-template-columns: minmax(200px, 1fr) 1.2fr; gap: 10px 22px; align-items: center; }
   .net { font-size: 14px; color: #33302B; }
   .net b { font-family: 'Source Serif 4', serif; font-size: 20px; }
-  .pos { color: #2F6B3A; } .neg { color: #A3271A; }
+  #more .ctl { align-items: start; }   /* own-numbers fields: tops line up even when labels wrap */
+  #more .ctl .field:first-child { grid-column: 1 / -1; }   /* the long score label gets its own row */
+  .pos { color: #2F6B3A; } .neg { color: #A3271A; } .muted { color: #75726B; }
 
   /* Bar: value to the plant, split into paperwork, the reader's premium, and what the plant keeps */
   .bar { display: flex; height: 22px; border-radius: 5px; overflow: hidden; background: #EFECE6; margin: 12px 0 4px; }
@@ -95,7 +97,7 @@
     <div class="ctl">
       <div class="field"><label class="lbl" for="ci">Your field's score from the OCW calculator (Absolute CI, g CO2e per bushel)</label><input type="number" id="ci" step="1" placeholder="e.g. 3300" inputmode="numeric"><span class="hint" id="cihint">Replaces the county figure. Leave blank to use the county.</span></div>
       <div class="field"><label class="lbl" for="yield">Your yield (bu/ac)</label><input type="number" id="yield" min="1" max="400" step="1" inputmode="numeric"><span class="hint" id="yieldhint">Used for bushels only.</span></div>
-      <div class="field"><label class="lbl" for="fixed">Fixed cost ($ a year)</label><input type="number" id="fixed" min="0" max="50000" step="10" inputmode="numeric"><span class="hint">Records, attestation, audit risk.</span></div>
+      <div class="field"><label class="lbl" for="fixed">Fixed cost ($ a year)</label><input type="number" id="fixed" min="0" max="50000" step="10" inputmode="numeric"><span class="hint">Records, a signed attestation, audit risk.</span></div>
       <div class="field"><label class="lbl" for="var">Cost per documented bushel (&cent;)</label><input type="number" id="var" min="0" max="100" step="0.5" inputmode="decimal"><span class="hint">Extra soil tests, platform fees.</span></div>
       <div class="field"><label class="lbl" for="haul">Hauling cost (&cent; per bushel per mile, one way)</label><input type="number" id="haul" min="0" max="5" step="0.05" value="0.75" inputmode="decimal"><span class="hint">0.75&cent; from OSU's 2024 Ohio custom rates ($0.17 a bushel for an average 22.7 miles). Hauling your own grain may cost less a mile.</span></div>
     </div>
@@ -153,7 +155,7 @@
   // Controls
   D.counties.slice().sort((a, b) => a.name.localeCompare(b.name))
     .forEach((c) => $("county").add(new Option(c.name + " County", c.fips)));
-  PRACTICES.forEach((p) => $("practice").add(new Option(p, p)));
+  PRACTICES.forEach((p) => $("practice").add(new Option(p === "Records only" ? "Records only (usual practices)" : p, p)));   // same name as 2a and 3b
   $("practice").value = "No-till";
   const N_LABEL = { "0.8 lb/bu": "0.8 lb per bushel harvested", "0.95 lb/bu": "0.95 lb per bushel harvested",
                     "150 lb/ac": "150 lb an acre", "180 lb/ac": "180 lb an acre", "210 lb/ac": "210 lb an acre" };
@@ -223,16 +225,16 @@
 
     $("kv").textContent = cents(value) + " /bu";
     $("kvs").textContent = (ownCI ? "Your score" : `${practice}, ${N_LABEL[n]}`) + (bu > 0 ? `; ${money(value * bu)} a year on your bushels at the full rate` : "");
-    $("kc").textContent = isFinite(costBu) ? cents(costBu, true) + " /bu" : "–";
+    $("kc").textContent = isFinite(costBu) ? cents(costBu) + " /bu" : "–";
     $("kcs").textContent = bu > 0 ? `${money(totalCost)} a year: paperwork ${money(fixed)} fixed + ${cents(vr)} on each of ${Math.round(docBu).toLocaleString("en-US")} documented bushels` +
       (haulCost > 0 ? `, plus ${money(haulCost)} hauling (${cents(miles * haulRate)} a delivered bushel)` : "") : "";
     $("mileshint").textContent = miles > 0 ? `About ${cents(miles * haulRate)} a bushel at ${+(haulRate * 100).toFixed(2)}¢ a mile (change the rate under Use your own numbers).` : "Beyond where you sell now, to reach a plant or an elevator that ships to one.";
     $("kb").textContent = isFinite(costBu) ? cents(costBu, true) + " /bu" : "–";
     $("kbs").textContent = !isFinite(costBu) ? "" : value <= 0 ? "There is no credit value to share" :
-      costBu > value + EPS ? "More than the bushel's credit value" : `${Math.round(costBu / value * 100)}% of the bushel's credit value`;
+      costBu > value + EPS ? "More than the bushel's credit value" : `Rounded up; ${Math.round(costBu / value * 100)}% of the bushel's credit value`;
 
-    const sign = Math.round(net) < 0 ? "neg" : "pos";
-    $("net").innerHTML = bu > 0 ? `Your net after ${haulCost > 0 ? "costs" : "paperwork"}: <b class="${sign}">${money(net)}</b> a year` +
+    const sign = value <= 0 ? "muted" : Math.round(net) < 0 ? "neg" : "pos";   // no credit: an offer has nothing behind it, so the net is not shown as good news
+    $("net").innerHTML = bu > 0 ? `Your net after ${haulCost > 0 ? "costs" : "paperwork"}: <b class="${sign}">${money(net)}</b> a year${value <= 0 && offer > 0 ? " <span style=\"color:#6C6A64\">(only if a plant pays with no credit behind it)</span>" : ""}` +
       (acres > 0 ? ` <span style="color:#6C6A64">(${money(net / acres)} an acre documented)</span>` : "") : "";
 
     // Bar: costs (covered and uncovered), your net, and the rest of the credit, on one scale

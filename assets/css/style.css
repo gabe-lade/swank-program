@@ -1589,3 +1589,16 @@ img[loading="lazy"] {
 .insight-page .labelled--collapsible details.row > summary { cursor: pointer; font-size: 15.5px; line-height: 1.45; color: #1A1A19; padding: 2px 0; }
 .insight-page .labelled--collapsible details.row > summary::marker { color: var(--accent); }
 .insight-page .labelled--collapsible details.row > p { margin: 6px 0 4px; }
+
+/* Jump links: land below the sticky site header, not under it. */
+.insight-page [id] { scroll-margin-top: calc(var(--nav-height, 64px) + 16px); }
+
+/* Desktop rail: the use/cite card scrolls away with the page and only "On this page" stays pinned,
+   below the header, scrolling inside itself if it is taller than the window. */
+@media (min-width: 881px) {
+  .insight-page .insight-grid { align-items: stretch; }
+  .insight-page .rail { position: static; }
+  .insight-page .rail .onthispage { position: sticky; top: calc(var(--nav-height, 64px) + 16px); max-height: calc(100vh - var(--nav-height, 64px) - 32px); overflow-y: auto; }
+}
+/* Keep "On this page" last in the rail so, pinned, it can't slide over a corrections note below it. */
+.insight-page .rail .onthispage { order: 99; }

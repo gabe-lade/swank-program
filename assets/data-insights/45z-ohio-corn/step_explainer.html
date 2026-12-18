@@ -112,7 +112,7 @@
   const credit = (ci) => RATE * 0.1 * steps(ci);                      // $ per gallon
   const nextLine = (ci) => LINES.filter(l => l < ci + 1e-9)[0];       // first line at or below the score
 
-  $("plant").innerHTML = plants.map((p, i) => `<option value="${i}">${esc(p.name)} (${esc(p.company)}, ${p.capacity_mgy}M gal)</option>`).join("");
+  $("plant").innerHTML = plants.map((p, i) => `<option value="${i}">${esc(p.name)} · ${esc(p.company)} · ${p.capacity_mgy}M gal</option>`).join("");
   const iMarion = plants.findIndex(p => p.name === "Marion");
   $("plant").value = String(iMarion >= 0 ? iMarion : 0);
 
@@ -128,7 +128,7 @@
   const YMAX = RATE * 0.1 * 7;
   const sy = (v) => T + (1 - v / YMAX) * (H - T - B);
   const size = () => { const w = Math.round($("chart").getBoundingClientRect().width) || 860;
-                       W = Math.max(320, Math.min(860, w)); H = W < 560 ? 270 : 300; };
+                       W = Math.max(240, Math.min(860, w)); H = W < 560 ? 270 : 300; };
 
   function stairPath() {
     let d = `M${sx(X0)},${sy(0)}`;
@@ -160,7 +160,7 @@
     $("chart").setAttribute("viewBox", `0 0 ${W} ${H}`);
     const narrow = W < 560;
     const ticks = narrow ? [50, 40, 30, 20] : [55, 50, 45, 40, 35, 30, 25, 20];
-    const yt = [0, 1, 2, 3, 4, 5, 6, 7];
+    const yt = narrow ? [0, 2, 4, 6] : [0, 1, 2, 3, 4, 5, 6, 7];   // fewer labels on phones so they stay full size
     let s = "";
     s += yt.map(k => `<line class="grid" x1="${L}" x2="${W - R}" y1="${sy(RATE * 0.1 * k)}" y2="${sy(RATE * 0.1 * k)}"/><text class="ax" x="${L - 8}" y="${sy(RATE * 0.1 * k) + 3.5}" text-anchor="end">${k ? "$" + (RATE * 0.1 * k).toFixed(2) : "$0"}</text>`).join("");
     s += LINES.filter(l => l < X0 && l > X1).map(l => `<line class="line" x1="${sx(l)}" x2="${sx(l)}" y1="${T - 6}" y2="${H - B}"/><text class="steplab" x="${sx(l)}" y="${T - 9}" text-anchor="middle">${l}</text>`).join("");
@@ -170,12 +170,13 @@
     s += ticks.map(t => `<text class="ax" x="${sx(t)}" y="${H - B + 16}" text-anchor="middle">${t}</text>`).join("");
     s += `<text class="ax-t" x="${(L + W - R) / 2}" y="${H - 10}" text-anchor="middle">${narrow ? "Plant's carbon score — lower is better →" : "Plant's carbon score (kg CO2e per million BTU) — lower is better →"}</text>`;
     s += `<text class="ax-t" x="12" y="${T + (H - T - B) / 2}" text-anchor="middle" transform="rotate(-90 12 ${T + (H - T - B) / 2})">Credit per gallon</text>`;
-    s += narrow   // on phones the band before 47.5 is narrow: start the label at the chart's left edge
+    s += W < 320 ? ""   // narrowest phones: the band before 47.5 is too narrow for the label
+      : narrow   // on phones the band before 47.5 is narrow: start the label at the chart's left edge
       ? `<text class="steplab" x="${sx(X0) + 3}" y="${sy(0) - 34}" text-anchor="start">no credit</text>`
       : `<text class="steplab" x="${sx(51.25)}" y="${sy(0) - 34}" text-anchor="middle">no credit</text>`;   // above the arrow, which runs 14px over the markers
     // markers: start (hollow) and after documented corn (filled), with an arrow between
     const y0 = sy(credit(start)), y1 = sy(credit(ci));
-    if (share > 0) s += `<path class="arrow" d="M${sx(start)},${y0 - 14} H${sx(ci) - 6}" marker-end="url(#ah)"/>`;
+    if (share > 0 && sx(ci) - sx(start) > 12) s += `<path class="arrow" d="M${sx(start)},${y0 - 14} H${sx(ci) - 6}" marker-end="url(#ah)"/>`;
     s += `<circle cx="${sx(start)}" cy="${y0}" r="6" fill="#fff" stroke="#33302B" stroke-width="2"/>`;
     if (share > 0) s += `<circle cx="${sx(ci)}" cy="${y1}" r="6.5" fill="#BB0000" stroke="#fff" stroke-width="1.5"/>`;
     $("chart").innerHTML = `<title id="charttitle">The 45Z credit per gallon rises in steps as a plant's carbon score falls</title><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#BB0000"/></marker></defs>` + s;
@@ -216,11 +217,13 @@
   function drawTicks(sup) {
     // A range thumb travels from half its width to (width - half); 16px thumbs in Chrome/Safari/Firefox
     const pos = (f) => `calc(8px + ${f} * (100% - 16px))`;
+    const narrowT = $("ticks").clientWidth < 330;   // phones: short labels so the two don't collide
+    const hl = narrowT ? "½" : "½ nearby", al = narrowT ? "all" : "all nearby";
     $("ticks").innerHTML = !sup ? "" :
       // labels sit centered on their marks; when the marks are close, push them apart
       (sup.all - sup.half < 0.12
-        ? `<span class="tick l" style="left:${pos(sup.half)}">½ nearby</span><span class="tick r" style="left:${pos(sup.all)}">all nearby</span>`
-        : `<span class="tick" style="left:${pos(sup.half)}">½ nearby</span><span class="tick" style="left:${pos(sup.all)}">all nearby</span>`);
+        ? `<span class="tick l" style="left:${pos(sup.half)}">${hl}</span><span class="tick r" style="left:${pos(sup.all)}">${al}</span>`
+        : `<span class="tick" style="left:${pos(sup.half)}">${hl}</span><span class="tick" style="left:${pos(sup.all)}">${al}</span>`);
     $("supbtns").hidden = !sup;
     // If the two labels still overlap (narrow screens), drop the second to a lower line
     $("ticks").style.height = "";

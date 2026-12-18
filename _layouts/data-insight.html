@@ -200,19 +200,42 @@ layout: default
 <!-- ===== MAP AUTO-RESIZE (preserves the existing NLCD/CDL fit-to-content behavior) ===== -->
 <script>
   (function () {
+    // Embeds above an in-page target keep growing for a few seconds after load, which pushes the target
+    // below the fold. Until the reader scrolls themselves (or 5 s pass), keep the last target pinned.
+    var pinned = null, pinUntil = 0;
+    function pin(el) { pinned = el; pinUntil = Date.now() + 5000; }
+    function repin(frame) {   // called when an embed changed height; only one above the target moves it
+      if (!pinned) return;
+      if (Date.now() > pinUntil) { pinned = null; return; }
+      if (frame && !(frame.compareDocumentPosition(pinned) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+      pinned.scrollIntoView({ block: 'start' });
+    }
+    function unpin(e) {
+      if (e && e.type === 'mousedown' && e.target.closest && e.target.closest('a[href^="#"]')) return;
+      pinned = null;
+    }
+    ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (ev) {
+      window.addEventListener(ev, unpin, { passive: true });
+    });
     document.querySelectorAll('iframe[data-autoresize]').forEach(function (frame) {
       function resize() {
         try {
           var doc = frame.contentWindow.document;
           var h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
+          if (frame.style.height === h + 'px') return;
           frame.style.height = h + 'px';
+          repin(frame);
         } catch (e) { /* cross-origin: leave CSS height in place */ }
       }
       frame.addEventListener('load', function () {
+        // input inside the embed doesn't reach this page: count it as the reader taking over too
+        try { ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (ev) { frame.contentWindow.addEventListener(ev, unpin, { passive: true }); }); } catch (e) {}
         resize();
         [200, 600, 1500, 3000].forEach(function (t) { setTimeout(resize, t); });
       });
       window.addEventListener('resize', resize);
+      // some embeds set their own frame height; watch the frame itself so those moves re-pin a jump target too
+      if (window.ResizeObserver) new ResizeObserver(function () { repin(frame); }).observe(frame);
     });
     // Collapsed sections (block type "more", collapsible bullets): open any that hold the target of an
     // in-page link before the browser scrolls to it. Embeds inside size themselves once shown.
@@ -228,11 +251,41 @@ layout: default
     }
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href^="#"]');
-      if (a) openFor(a.getAttribute('href'));
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      openFor(a.getAttribute('href'));
+      var t = byHash(a.getAttribute('href'));
+      if (t) pin(t);
     });
-    window.addEventListener('hashchange', function () { openFor(location.hash); });
+    window.addEventListener('hashchange', function () {   // also back/forward between in-page links
+      openFor(location.hash);
+      var t = byHash(location.hash);
+      pinned = null;
+      if (t) pin(t);
+    });
     var t0 = byHash(location.hash);
-    if (t0 && t0.closest('details')) { openFor(location.hash); t0.scrollIntoView(); }
+    if (t0) {
+      if (t0.closest('details')) openFor(location.hash);
+      t0.scrollIntoView();
+      pin(t0);
+    }
+    // "On this page": mark the section being read (the last one whose top has passed the header).
+    var toc = Array.prototype.slice.call(document.querySelectorAll('.onthispage nav a[href^="#"]'));
+    var tocT = toc.map(function (a) { return byHash(a.getAttribute('href')); });
+    function topOf(el) {
+      var d = el.closest('details:not([open])');   // inside a closed box: use the box's own position
+      return (d || el).getBoundingClientRect().top;
+    }
+    var spyQueued = false;
+    function spy() {
+      spyQueued = false;
+      var line = 120, k = 0;
+      tocT.forEach(function (el, i) { if (el && topOf(el) <= line) k = i; });
+      toc.forEach(function (a, i) { a.classList.toggle('is-active', i === k); });
+    }
+    if (toc.length) {
+      window.addEventListener('scroll', function () { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } }, { passive: true });
+      spy();
+    }
     // The Ohio Tax Model and Farmland Taxes step-by-step views post {type: 'ohtm-step'} / {type: 'farmtax-step'} when the reader changes steps; bring the frame's top back into view.
     window.addEventListener('message', function (ev) {
       var d = ev.data;
