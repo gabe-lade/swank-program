@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Published 45Z premium programs at plants outside Ohio</title>
+<title>Published 45Z premium programs: Ohio plants and plants in other states</title>
 
 <!-- Embed for the Swank site page data-insights/45z-ohio-corn.md (block "offers-table").
      A plain table of grower programs read at each company's own source. Data:
@@ -33,6 +33,8 @@
   td.src { width: 16%; font-size: 12px; }
   td.src a { display: block; margin-bottom: 3px; }
   .tag { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: #8A5A00; background: #FBF1DA; border-radius: 4px; padding: 1px 5px; margin: 0 0 4px; }
+  tr.ohio td { background: #F7F5F0; }
+  tr.ohio td:first-child { padding-left: 10px; }
   .checked { display: block; color: #75726B; font-size: 11.5px; }
 
   @media (max-width: 700px) {
@@ -41,6 +43,8 @@
     table, tbody, tr, td { display: block; width: auto !important; }
     tr { border: 1px solid #E6E1D8; border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }
     td { border: 0; padding: 0 0 6px; }
+    tr.ohio { background: #F7F5F0; }
+    tr.ohio td, tr.ohio td:first-child { background: none; padding-left: 0; }
     td[data-h]::before { content: attr(data-h); display: block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #75726B; }
   }
 </style>
@@ -72,7 +76,17 @@
   const rank = (o) => (/soybean/i.test(o.program || "") ? 99 : (ORDER.indexOf(o.company) + 1 || 50));
   const offers = D.offers.slice().sort((a, b) => rank(a) - rank(b));
 
-  $("rows").innerHTML = offers.map((o) => {
+  // First row: the Ohio plants and the three Indiana plants near the line (sections 3 and 5), with the date of
+  // our last search of their and their owners' sites (OHIO_SEARCH_DATE in code/11_offers_web_data.R)
+  const ohioWhen = fmtDate(D.ohio_search_date);
+  const ohioRow = `<tr class="ohio">
+      <td class="who" data-h="Company and plant"><b>Ohio ethanol plants</b><span class="prog">All seven, plus Union City, Portland and Bluffton, Indiana</span><span class="where">Bloomingburg, Coshocton, Fostoria, Greenville, Leipsic, Lima, Marion</span></td>
+      <td class="pays" data-h="What it pays"><span class="tag">None posted</span><br>No grower premium terms found on their sites or their owners' sites. Ask your elevator or the plant's grain desk.</td>
+      <td class="needs" data-h="What it takes">Not posted.</td>
+      <td class="src" data-h="Source">Company websites${ohioWhen ? `<span class="checked">As of ${ohioWhen}</span>` : ""}</td>
+    </tr>`;
+
+  $("rows").innerHTML = ohioRow + offers.map((o) => {
     const when = fmtDate(o.checked);
     const tag = /soybean/i.test(o.program || "") ? `<span class="tag">Soybeans</span>` : !o.schedule_read ? `<span class="tag">Schedule not read</span>` : "";
     return `<tr>
@@ -84,7 +98,7 @@
   }).join("");
 
   $("cap").textContent = "We checked each buyer's posted terms on the date shown. As of " +
-    (fmtDate(D.ohio_search_date) || "our last search") + ", we had not found posted terms from any Ohio ethanol plant. These programs are tied to their own plants and delivery points. Check the delivery location and latest terms before assuming your corn qualifies.";
+    (fmtDate(D.ohio_search_date) || "our last search") + ", we had not found posted terms from any Ohio ethanol plant or the Indiana plants near the line. We'll add Ohio programs to this table when we find them. The other programs are tied to their own plants and delivery points. Check the delivery location and latest terms before assuming your corn qualifies.";
 
   window.addEventListener("load", fitFrame);
   window.addEventListener("resize", fitFrame);
