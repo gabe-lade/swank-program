@@ -1,16 +1,16 @@
 // Built by ex-post-exploration/tracker/build_tracker.R -- do not hand-edit.
 window.GTH_TRACKER = {
-  "updated": "December 6, 2026",
+  "updated": "December 21, 2026",
   "stats": {
-    "days_elapsed": 56,
-    "hh_savings_to_date": 31.48,
-    "hh_savings_90d": 50.6,
+    "days_elapsed": 79,
+    "hh_savings_to_date": 57.58,
+    "hh_savings_90d": 65.59,
     "sept_hh_savings_90d": 50.57,
-    "rho_gas": 0.722,
-    "rho_dsl": 0.552,
-    "hh_cents": 39,
-    "other_cents": 28.2,
-    "sellers_cents": 32.9,
+    "rho_gas": 0.936,
+    "rho_dsl": 0.689,
+    "hh_cents": 50.5,
+    "other_cents": 35.8,
+    "sellers_cents": 13.7,
     "sept_hh_cents": 39
   },
   "headline": "exIN",
@@ -23,13 +23,13 @@ window.GTH_TRACKER = {
       "flag": false,
       "note": "Our estimate: the average of Michigan, Pennsylvania, Kentucky, and West Virginia. The boxes at the top of the page use it.",
       "stats": {
-        "rho_gas": 0.722,
-        "rho_dsl": 0.552,
-        "hh_savings_90d": 50.6,
-        "hh_savings_to_date": 31.48,
-        "hh_cents": 39,
-        "other_cents": 28.2,
-        "sellers_cents": 32.9
+        "rho_gas": 0.936,
+        "rho_dsl": 0.689,
+        "hh_savings_90d": 65.59,
+        "hh_savings_to_date": 57.58,
+        "hh_cents": 50.5,
+        "other_cents": 35.8,
+        "sellers_cents": 13.7
       },
       "prices": {
         "regular": [
@@ -250,9 +250,48 @@ window.GTH_TRACKER = {
             "partial": false,
             "holiday": true,
             "ohio": 2.962,
-            "neighbors": 3.646,
-            "gap_rel": -0.621,
-            "share_of_tax": 1.614
+            "neighbors": 3.647,
+            "gap_rel": -0.622,
+            "share_of_tax": 1.615
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.882,
+            "neighbors": 3.522,
+            "gap_rel": -0.577,
+            "share_of_tax": 1.499
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.869,
+            "neighbors": 3.458,
+            "gap_rel": -0.526,
+            "share_of_tax": 1.367
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.759,
+            "neighbors": 3.387,
+            "gap_rel": -0.566,
+            "share_of_tax": 1.469
           }
         ],
         "diesel": [
@@ -473,9 +512,48 @@ window.GTH_TRACKER = {
             "partial": false,
             "holiday": true,
             "ohio": 5.713,
-            "neighbors": 5.958,
-            "gap_rel": -0.367,
-            "share_of_tax": 0.781
+            "neighbors": 5.959,
+            "gap_rel": -0.368,
+            "share_of_tax": 0.782
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 5.782,
+            "gap_rel": -0.421,
+            "share_of_tax": 0.897
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 5.612,
+            "gap_rel": -0.486,
+            "share_of_tax": 1.035
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 5.399,
+            "gap_rel": -0.519,
+            "share_of_tax": 1.104
           }
         ]
       }
@@ -486,15 +564,15 @@ window.GTH_TRACKER = {
       "short": "All five",
       "states": ["IN", "MI", "PA", "KY", "WV"],
       "flag": true,
-      "note": "Adds Indiana to the four-state average. This was our estimate until December 6. Indiana suspended its gasoline tax (not its diesel tax) from spring through December 4, when the suspension ended in the middle of Ohio's holiday. No Indiana gasoline prices after December 4 are used.",
+      "note": "Adds Indiana to the four-state average. This was our estimate until December 6. Indiana suspended its gasoline tax (not its diesel tax) from spring through December 4, when the suspension ended in the middle of Ohio's holiday. No Indiana gasoline prices after December 4 are used. So for gasoline, this comparison stops at December 4 while our estimate keeps running, and the two are not directly comparable.",
       "stats": {
-        "rho_gas": 0.749,
-        "rho_dsl": 0.566,
-        "hh_savings_90d": 52.49,
-        "hh_savings_to_date": 32.66,
-        "hh_cents": 40.4,
-        "other_cents": 29,
-        "sellers_cents": 30.5
+        "rho_gas": 0.815,
+        "rho_dsl": 0.673,
+        "hh_savings_90d": 57.24,
+        "hh_savings_to_date": 50.24,
+        "hh_cents": 44.1,
+        "other_cents": 33.2,
+        "sellers_cents": 22.7
       },
       "prices": {
         "regular": [
@@ -717,7 +795,20 @@ window.GTH_TRACKER = {
             "ohio": 2.962,
             "neighbors": 3.504,
             "gap_rel": -0.591,
-            "share_of_tax": 1.535
+            "share_of_tax": 1.536
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-04",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 4",
+            "n_days": 6,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.883,
+            "neighbors": 3.386,
+            "gap_rel": -0.552,
+            "share_of_tax": 1.433
           }
         ],
         "diesel": [
@@ -939,8 +1030,47 @@ window.GTH_TRACKER = {
             "holiday": true,
             "ohio": 5.713,
             "neighbors": 5.973,
-            "gap_rel": -0.342,
-            "share_of_tax": 0.729
+            "gap_rel": -0.343,
+            "share_of_tax": 0.73
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 5.79,
+            "gap_rel": -0.39,
+            "share_of_tax": 0.83
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 5.612,
+            "gap_rel": -0.448,
+            "share_of_tax": 0.952
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 5.385,
+            "gap_rel": -0.466,
+            "share_of_tax": 0.991
           }
         ]
       }
@@ -951,15 +1081,15 @@ window.GTH_TRACKER = {
       "short": "Indiana",
       "states": ["IN"],
       "flag": true,
-      "note": "Indiana suspended its gasoline tax (not its diesel tax) from spring through December 4, when the suspension ended in the middle of Ohio's holiday. No Indiana gasoline prices after December 4 are used. Indiana prices also rose relative to the other neighbors after October 4 (by about 5 cents a gallon for gasoline), which makes Ohio's drop look larger against Indiana alone.",
+      "note": "Indiana suspended its gasoline tax (not its diesel tax) from spring through December 4, when the suspension ended in the middle of Ohio's holiday. No Indiana gasoline prices after December 4 are used. So for gasoline, this comparison stops at December 4 while our estimate keeps running, and the two are not directly comparable. Indiana prices also rose relative to the other neighbors after October 4 (by about 3 cents a gallon for gasoline, through December 4), which makes Ohio's drop look larger against Indiana alone.",
       "stats": {
-        "rho_gas": 0.857,
-        "rho_dsl": 0.623,
-        "hh_savings_90d": 60.06,
-        "hh_savings_to_date": 37.37,
-        "hh_cents": 46.3,
+        "rho_gas": 0.879,
+        "rho_dsl": 0.608,
+        "hh_savings_90d": 61.55,
+        "hh_savings_to_date": 54.03,
+        "hh_cents": 47.4,
         "other_cents": 32.5,
-        "sellers_cents": 21.2
+        "sellers_cents": 20.1
       },
       "prices": {
         "regular": [
@@ -1169,7 +1299,7 @@ window.GTH_TRACKER = {
             "ohio": 3.315,
             "neighbors": 3.218,
             "gap_rel": -0.399,
-            "share_of_tax": 1.036
+            "share_of_tax": 1.037
           },
           {
             "start": "2026-11-22",
@@ -1183,6 +1313,19 @@ window.GTH_TRACKER = {
             "neighbors": 2.936,
             "gap_rel": -0.47,
             "share_of_tax": 1.22
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-04",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 4",
+            "n_days": 6,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.883,
+            "neighbors": 2.804,
+            "gap_rel": -0.417,
+            "share_of_tax": 1.084
           }
         ],
         "diesel": [
@@ -1391,8 +1534,8 @@ window.GTH_TRACKER = {
             "holiday": true,
             "ohio": 5.994,
             "neighbors": 6.295,
-            "gap_rel": -0.228,
-            "share_of_tax": 0.486
+            "gap_rel": -0.229,
+            "share_of_tax": 0.487
           },
           {
             "start": "2026-11-22",
@@ -1406,6 +1549,45 @@ window.GTH_TRACKER = {
             "neighbors": 6.03,
             "gap_rel": -0.244,
             "share_of_tax": 0.52
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 5.822,
+            "gap_rel": -0.266,
+            "share_of_tax": 0.565
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 5.613,
+            "gap_rel": -0.293,
+            "share_of_tax": 0.623
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 5.329,
+            "gap_rel": -0.254,
+            "share_of_tax": 0.54
           }
         ]
       }
@@ -1418,13 +1600,13 @@ window.GTH_TRACKER = {
       "flag": false,
       "note": "A single state is usually a noisier comparison than the four-state average, so treat this as a check on our estimate, not a new one.",
       "stats": {
-        "rho_gas": 0.581,
-        "rho_dsl": 0.454,
-        "hh_savings_90d": 40.74,
-        "hh_savings_to_date": 25.35,
-        "hh_cents": 31.4,
-        "other_cents": 22.9,
-        "sellers_cents": 45.7
+        "rho_gas": 0.703,
+        "rho_dsl": 0.45,
+        "hh_savings_90d": 49.14,
+        "hh_savings_to_date": 43.13,
+        "hh_cents": 37.9,
+        "other_cents": 24.9,
+        "sellers_cents": 37.2
       },
       "prices": {
         "regular": [
@@ -1648,6 +1830,45 @@ window.GTH_TRACKER = {
             "neighbors": 3.637,
             "gap_rel": -0.407,
             "share_of_tax": 1.058
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.882,
+            "neighbors": 3.511,
+            "gap_rel": -0.361,
+            "share_of_tax": 0.938
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.869,
+            "neighbors": 3.485,
+            "gap_rel": -0.349,
+            "share_of_tax": 0.905
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.759,
+            "neighbors": 3.452,
+            "gap_rel": -0.426,
+            "share_of_tax": 1.105
           }
         ],
         "diesel": [
@@ -1871,6 +2092,45 @@ window.GTH_TRACKER = {
             "neighbors": 5.933,
             "gap_rel": -0.179,
             "share_of_tax": 0.38
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 5.729,
+            "gap_rel": -0.204,
+            "share_of_tax": 0.435
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 5.499,
+            "gap_rel": -0.21,
+            "share_of_tax": 0.447
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 5.248,
+            "gap_rel": -0.204,
+            "share_of_tax": 0.434
           }
         ]
       }
@@ -1883,13 +2143,13 @@ window.GTH_TRACKER = {
       "flag": false,
       "note": "A single state is usually a noisier comparison than the four-state average, so treat this as a check on our estimate, not a new one. Pennsylvania's diesel gap with Ohio swung the most of any neighbor before the holiday.",
       "stats": {
-        "rho_gas": 0.868,
-        "rho_dsl": 0.673,
-        "hh_savings_90d": 60.86,
-        "hh_savings_to_date": 37.87,
-        "hh_cents": 46.9,
-        "other_cents": 34.1,
-        "sellers_cents": 19
+        "rho_gas": 1.174,
+        "rho_dsl": 0.957,
+        "hh_savings_90d": 82.41,
+        "hh_savings_to_date": 72.34,
+        "hh_cents": 63.5,
+        "other_cents": 47.5,
+        "sellers_cents": -11
       },
       "prices": {
         "regular": [
@@ -2113,6 +2373,45 @@ window.GTH_TRACKER = {
             "neighbors": 4.032,
             "gap_rel": -0.834,
             "share_of_tax": 2.165
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.882,
+            "neighbors": 3.908,
+            "gap_rel": -0.79,
+            "share_of_tax": 2.051
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.869,
+            "neighbors": 3.809,
+            "gap_rel": -0.704,
+            "share_of_tax": 1.829
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.759,
+            "neighbors": 3.707,
+            "gap_rel": -0.712,
+            "share_of_tax": 1.848
           }
         ],
         "diesel": [
@@ -2336,6 +2635,45 @@ window.GTH_TRACKER = {
             "neighbors": 6.294,
             "gap_rel": -0.551,
             "share_of_tax": 1.172
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 6.171,
+            "gap_rel": -0.658,
+            "share_of_tax": 1.401
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 6.051,
+            "gap_rel": -0.774,
+            "share_of_tax": 1.646
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 5.886,
+            "gap_rel": -0.854,
+            "share_of_tax": 1.816
           }
         ]
       }
@@ -2348,13 +2686,13 @@ window.GTH_TRACKER = {
       "flag": true,
       "note": "Kentucky cut its gas tax by 10 cents in May (sources differ on whether the cut is still in effect). Kentucky prices also fell relative to the other neighbors after October 4 (by about 8 cents a gallon for gasoline), which makes Ohio's drop look smaller against Kentucky alone.",
       "stats": {
-        "rho_gas": 0.573,
-        "rho_dsl": 0.351,
-        "hh_savings_90d": 40.01,
-        "hh_savings_to_date": 24.9,
-        "hh_cents": 30.8,
-        "other_cents": 19.9,
-        "sellers_cents": 49.3
+        "rho_gas": 0.778,
+        "rho_dsl": 0.409,
+        "hh_savings_90d": 54.26,
+        "hh_savings_to_date": 47.63,
+        "hh_cents": 41.8,
+        "other_cents": 25.1,
+        "sellers_cents": 33.1
       },
       "prices": {
         "regular": [
@@ -2575,9 +2913,48 @@ window.GTH_TRACKER = {
             "partial": false,
             "holiday": true,
             "ohio": 2.962,
-            "neighbors": 3.266,
-            "gap_rel": -0.516,
-            "share_of_tax": 1.339
+            "neighbors": 3.268,
+            "gap_rel": -0.517,
+            "share_of_tax": 1.343
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.882,
+            "neighbors": 3.18,
+            "gap_rel": -0.51,
+            "share_of_tax": 1.324
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.869,
+            "neighbors": 3.135,
+            "gap_rel": -0.478,
+            "share_of_tax": 1.241
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.759,
+            "neighbors": 3.028,
+            "gap_rel": -0.481,
+            "share_of_tax": 1.248
           }
         ],
         "diesel": [
@@ -2798,9 +3175,48 @@ window.GTH_TRACKER = {
             "partial": false,
             "holiday": true,
             "ohio": 5.713,
-            "neighbors": 5.599,
-            "gap_rel": -0.219,
-            "share_of_tax": 0.467
+            "neighbors": 5.601,
+            "gap_rel": -0.222,
+            "share_of_tax": 0.472
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 5.389,
+            "gap_rel": -0.241,
+            "share_of_tax": 0.512
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 5.203,
+            "gap_rel": -0.29,
+            "share_of_tax": 0.617
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 4.922,
+            "gap_rel": -0.253,
+            "share_of_tax": 0.539
           }
         ]
       }
@@ -2813,13 +3229,13 @@ window.GTH_TRACKER = {
       "flag": false,
       "note": "A single state is usually a noisier comparison than the four-state average, so treat this as a check on our estimate, not a new one.",
       "stats": {
-        "rho_gas": 0.865,
-        "rho_dsl": 0.73,
-        "hh_savings_90d": 60.78,
-        "hh_savings_to_date": 37.82,
-        "hh_cents": 46.8,
-        "other_cents": 35.7,
-        "sellers_cents": 17.5
+        "rho_gas": 1.089,
+        "rho_dsl": 0.941,
+        "hh_savings_90d": 76.57,
+        "hh_savings_to_date": 67.21,
+        "hh_cents": 59,
+        "other_cents": 45.6,
+        "sellers_cents": -4.5
       },
       "prices": {
         "regular": [
@@ -3043,6 +3459,45 @@ window.GTH_TRACKER = {
             "neighbors": 3.649,
             "gap_rel": -0.729,
             "share_of_tax": 1.892
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.882,
+            "neighbors": 3.489,
+            "gap_rel": -0.648,
+            "share_of_tax": 1.684
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.869,
+            "neighbors": 3.401,
+            "gap_rel": -0.574,
+            "share_of_tax": 1.49
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 2.759,
+            "neighbors": 3.363,
+            "gap_rel": -0.645,
+            "share_of_tax": 1.675
           }
         ],
         "diesel": [
@@ -3266,16 +3721,55 @@ window.GTH_TRACKER = {
             "neighbors": 6.007,
             "gap_rel": -0.519,
             "share_of_tax": 1.104
+          },
+          {
+            "start": "2026-11-29",
+            "end": "2026-12-05",
+            "label": "Nov. 29",
+            "range": "Nov. 29–Dec. 5",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.483,
+            "neighbors": 5.84,
+            "gap_rel": -0.582,
+            "share_of_tax": 1.238
+          },
+          {
+            "start": "2026-12-06",
+            "end": "2026-12-12",
+            "label": "Dec. 6",
+            "range": "Dec. 6–12",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.247,
+            "neighbors": 5.693,
+            "gap_rel": -0.671,
+            "share_of_tax": 1.428
+          },
+          {
+            "start": "2026-12-13",
+            "end": "2026-12-19",
+            "label": "Dec. 13",
+            "range": "Dec. 13–19",
+            "n_days": 7,
+            "partial": false,
+            "holiday": true,
+            "ohio": 5.002,
+            "neighbors": 5.542,
+            "gap_rel": -0.765,
+            "share_of_tax": 1.627
           }
         ]
       }
     }
   ],
   "placebo_max": {
-    "regular": 0.198,
-    "diesel": 0.268
+    "regular": 0.317,
+    "diesel": 0.373
   },
-  "data_through": "November 28, 2026",
+  "data_through": "December 21, 2026",
   "holiday": {
     "start": "2026-10-04",
     "end": "2027-01-02",
@@ -3378,7 +3872,51 @@ window.GTH_TRACKER = {
       "hh": 39,
       "other": 28.2,
       "sellers": 32.9,
-      "hh_90d": 50.6
+      "hh_90d": 50.61
+    },
+    {
+      "through": "2026-12-05",
+      "label": "Dec. 5",
+      "days": 63,
+      "rho_gas": 0.808,
+      "rho_dsl": 0.59,
+      "hh": 43.6,
+      "other": 30.7,
+      "sellers": 25.6,
+      "hh_90d": 56.61
+    },
+    {
+      "through": "2026-12-12",
+      "label": "Dec. 12",
+      "days": 70,
+      "rho_gas": 0.864,
+      "rho_dsl": 0.635,
+      "hh": 46.6,
+      "other": 33,
+      "sellers": 20.4,
+      "hh_90d": 60.53
+    },
+    {
+      "through": "2026-12-19",
+      "label": "Dec. 19",
+      "days": 77,
+      "rho_gas": 0.919,
+      "rho_dsl": 0.677,
+      "hh": 49.6,
+      "other": 35.1,
+      "sellers": 15.3,
+      "hh_90d": 64.39
+    },
+    {
+      "through": "2026-12-21",
+      "label": "Dec. 21",
+      "days": 79,
+      "rho_gas": 0.936,
+      "rho_dsl": 0.689,
+      "hh": 50.5,
+      "other": 35.8,
+      "sellers": 13.7,
+      "hh_90d": 65.59
     }
   ]
 };
