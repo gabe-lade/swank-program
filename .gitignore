@@ -5,6 +5,7 @@ _site
 vendor
 debug.log
 .DS_Store
+.Rhistory
 Gemfile.lock
 
 # Local-only files (never publish)

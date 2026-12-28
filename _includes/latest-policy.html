@@ -1,0 +1,19 @@
+{% comment %}
+  Sets latest_policy to the newer of the first Policy Fact and the first OSU
+  Extension fact sheet (ties go to the fact sheet), plus latest_policy_label
+  and latest_policy_url. Dates must be "Month YYYY". Used by the homepage and
+  the outreach hub.
+{% endcomment %}
+{% assign latest_policy = site.data.policy_facts | first %}
+{% assign latest_policy_label = "Policy facts" %}
+{% assign latest_sheet = site.data.extension_fact_sheets | first %}
+{% if latest_sheet %}
+  {% assign policy_ym = latest_policy.date | prepend: "1 " | date: "%Y%m" | plus: 0 %}
+  {% assign sheet_ym = latest_sheet.date | prepend: "1 " | date: "%Y%m" | plus: 0 %}
+  {% if sheet_ym >= policy_ym %}
+    {% assign latest_policy = latest_sheet %}
+    {% assign latest_policy_label = "Extension fact sheet" %}
+  {% endif %}
+{% endif %}
+{% assign latest_policy_url = latest_policy.url %}
+{% unless latest_policy_url contains "://" %}{% assign latest_policy_url = latest_policy_url | relative_url %}{% endunless %}

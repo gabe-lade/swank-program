@@ -38,8 +38,16 @@ card, and /outreach/newsletter/ all update automatically.
 `_data/media.yml` (has `source`), `_data/presentations.yml`,
 `_data/policy_facts.yml` (has `summary`), or `_data/other_policy_writings.yml`.
 Same field pattern; same automatic propagation. Policy briefs go in
-`_data/policy_briefs.yml` (currently empty; the page shows a "summer 2026"
+`_data/policy_briefs.yml` (currently empty; the page shows a "forthcoming"
 note until it has entries).
+
+**Add an OSU Extension fact sheet** → prepend to
+`_data/extension_fact_sheets.yml`: `title`, `url` (CFAES Knowledge Hub page),
+`source` ("OSU Extension, CDFS-####, with Coauthor"), `date` ("Month YYYY"),
+`summary`, `topics`. It appears at the top of /outreach/policy-briefs/. The
+homepage and outreach-hub policy cards show the newer of the latest fact sheet
+and latest Policy Fact (`_includes/latest-policy.html`), so keep both files'
+dates in "Month YYYY" form.
 
 **Add a publication** → `_data/publications.yml` under `working:` or
 `published:` with `title, authors, year, topic, venue, paper` and optional

@@ -2,26 +2,36 @@
 layout: default
 title: "Policy Writings"
 permalink: /outreach/policy-briefs/
-description: "Policy Facts, policy briefs, and other policy-relevant writing from the Swank Program and Gabriel Lade."
+description: "Policy Facts, OSU Extension fact sheets, policy briefs, and other policy-relevant writing from the Swank Program and Gabriel Lade."
 accent: "#2F6B45"
 ---
 
 <!-- Outreach list page (GROUPED variant) ported from the design reference.
      Header and footer come from the default layout. The .list-page wrapper
      carries the per-page accent; item rows, filter bar, and filter script are
-     shared includes. Three groups: Policy Facts / Policy Briefs (empty for now)
-     / Op-eds. Styles are scoped under .list-page in the theme stylesheet. -->
+     shared includes. Four groups: OSU Extension Fact Sheets / Policy Facts /
+     Policy Briefs (empty for now) / Op-eds. Styles are scoped under .list-page in the theme stylesheet. -->
 <div class="list-page" style="--page-accent: {{ page.accent }}">
 
   <section class="page-head container">
     <p class="eyebrow">Policy writings</p>
     <h1>Policy writings</h1>
-    <p class="intro">Short, source-backed materials for local officials, journalists, and Ohio residents &mdash; Policy Facts are concise explainers, Policy Briefs are deeper analysis, and op-eds connect research to current debates. Filter by topic or search by title.</p>
+    <p class="intro">Short, source-backed materials for local officials, journalists, and Ohio residents &mdash; Extension fact sheets introduce key issues for Ohio communities, Policy Facts are concise explainers, Policy Briefs are deeper analysis, and op-eds connect research to current debates. Filter by topic or search by title.</p>
   </section>
 
   {% include outreach-list-controls.html %}
 
   <section class="list-section container">
+
+    <div class="group" data-group>
+      <div class="group-head">
+        <h2><span class="dot"></span>OSU Extension Fact Sheets</h2>
+        <p class="blurb">Plain-language introductions to issues facing Ohio communities, co-authored with OSU Extension colleagues and published by OSU Extension.</p>
+      </div>
+      <div class="item-grid">
+        {% include outreach-list-items.html items=site.data.extension_fact_sheets format="Fact Sheet" %}
+      </div>
+    </div>
 
     <div class="group" data-group>
       <div class="group-head">
@@ -41,7 +51,7 @@ accent: "#2F6B45"
       <div class="item-grid">
         {% include outreach-list-items.html items=site.data.policy_briefs format="Policy Brief" %}
       </div>
-      <div class="group-empty" data-group-empty>The first Swank Program Policy Brief will be published later in summer 2026.</div>
+      <div class="group-empty" data-group-empty>The first Swank Program Policy Brief is forthcoming.</div>
     </div>
 
     <div class="group" data-group>

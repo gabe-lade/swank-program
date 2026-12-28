@@ -70,13 +70,14 @@ description: "Newsletter, presentations, policy writings, and media coverage fro
       </a>
 
       <!-- POLICY WRITINGS -->
-      {% assign latest = site.data.policy_facts | first %}
+      {% include latest-policy.html %}
+      {% assign latest = latest_policy %}
       <a class="cat-card cat--policy" href="{{ '/outreach/policy-briefs/' | relative_url }}">
         <span class="cat-strip"></span>
         <div class="cat-body">
           <span class="cat-kicker">Facts, briefs &amp; op-eds</span>
           <h2>Policy writings</h2>
-          <p class="desc">Policy facts, policy briefs, and op-eds for Ohio policymakers, journalists, and the public.</p>
+          <p class="desc">Policy facts, OSU Extension fact sheets, policy briefs, and op-eds for Ohio policymakers, journalists, and the public.</p>
           <div class="cat-latest">
             <p class="latest-label">Latest</p>
             {% if latest %}

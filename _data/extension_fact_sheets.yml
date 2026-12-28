@@ -1,0 +1,10 @@
+# OSU Extension Fact Sheets — co-authored fact sheets published by OSU Extension
+# (CFAES Knowledge Hub). Distinct from the Swank Program's own Policy Facts.
+# Newest first. Fields: title, url, source (publisher, fact sheet number,
+# co-authors), date ("Month YYYY"), summary (one line), topics (slugs)
+- title: "What Is a Data Center? An Introduction for Ohio Communities"
+  url: "https://cfaes.osu.edu/fact-sheet/what-data-center-introduction-ohio-communities"
+  source: "OSU Extension, CDFS-4125, with Thomas and Blaine"
+  date: "December 2026"
+  summary: "What data centers are, why they are locating in Ohio, and the key issues for communities."
+  topics: [energy-land-use, rural-urban, water-environment]

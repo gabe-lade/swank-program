@@ -120,10 +120,10 @@ description: "The C. William Swank Program in Rural-Urban Policy at The Ohio Sta
       </a>
       {% endif %}
 
-      {% assign latest_policy = site.data.policy_facts | first %}
+      {% include latest-policy.html %}
       {% if latest_policy %}
-      <a class="latest-card" href="{{ latest_policy.url | relative_url }}">
-        <span class="tag tag--policy">Policy facts</span>
+      <a class="latest-card" href="{{ latest_policy_url }}">
+        <span class="tag tag--policy">{{ latest_policy_label }}</span>
         <p class="latest-title">{{ latest_policy.title }}</p>
         <span class="latest-date">{{ latest_policy.date }}</span>
       </a>
