@@ -1,5 +1,11 @@
 # News coverage, podcasts, and interviews. Newest first.
 # Fields: title, url, source (outlet), date (display string), topics (slugs)
+- title: "Why Your Heating Bill Jumps Faster Than the Temperature Falls"
+  url: "https://heritageheadlines.com/why-your-heating-bill-jumps-faster-than-the-temperature-falls/"
+  source: "Hopewell Heritage Headlines"
+  date: "November 2026"
+  topics: [energy-land-use]
+
 - title: "Ohio voters pushed back on data centers. Now what?"
   url: "https://ocj.com/2026/11/ohio-voters-pushed-back-on-data-centers-now-what/"
   source: "Ohio's Country Journal"
